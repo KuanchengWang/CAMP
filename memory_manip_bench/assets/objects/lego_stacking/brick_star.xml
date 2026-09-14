@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Star Lego brick (2x2) — externally identical to a normal brick (same
+  4 studs on top, same 60x60x36 outer dimensions, same color), but
+  with a SOLID lower block instead of a hollow interior. From above the
+  brick is indistinguishable from a normal brick; flipping it reveals
+  a 5-pointed star pattern on the otherwise-flat bottom face.
+
+  Physics consequence: the studs of any brick BELOW collide with the
+  star brick's solid lower block instead of fitting into a hollow
+  interior, so the star brick rests ~7 mm above the brick below
+  (visibly NOT flush). On a flat surface (table or base plate) the
+  star brick sits flush.
+
+  Geometry (body-frame, origin at bottom face center) — outer
+  dimensions IDENTICAL to brick_normal (60 x 60 x 36 mm + 4 studs):
+      Top plate   : 60 x 60 x 6  mm at z = 33 mm
+      Lower solid : 60 x 60 x 30 mm at z = 15 mm  (replaces the hollow)
+      4 studs     : r = 8 mm, h = 7 mm at (±15, ±15) on top plate
+      Star pattern: 5 thin radial bars on bottom face, dark colored,
+                    conaffinity=0 (visual-only "negative emboss").
+-->
+<mujoco model="brick_star">
+  <asset>
+    <material name="MatBrickStar" rgba="0.85 0.18 0.18 1.0"
+              specular="0.40" shininess="0.50" reflectance="0.10"/>
+  </asset>
+  <worldbody>
+    <body>
+    <body name="object">
+      <!-- Top plate (same as normal brick). -->
+      <geom name="top_plate" type="box"
+            pos="0 0 0.033" size="0.030 0.030 0.003"
+            material="MatBrickStar"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <!-- 4 studs on top (IDENTICAL to a normal brick). -->
+      <geom name="stud_pp" type="cylinder"
+            pos="0.015 0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickStar"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="stud_pn" type="cylinder"
+            pos="0.015 -0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickStar"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="stud_np" type="cylinder"
+            pos="-0.015 0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickStar"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="stud_nn" type="cylinder"
+            pos="-0.015 -0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickStar"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <!-- SOLID lower block (replaces the 4 walls of a normal brick).
+           This is what physically prevents the star brick from seating
+           on top of another brick: studs from below collide with the
+           bottom face of this block instead of slotting into a hollow
+           interior. -->
+      <geom name="lower_block" type="box"
+            pos="0 0 0.015" size="0.030 0.030 0.015"
+            material="MatBrickStar"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <!-- 5-point star pattern, "negative-emboss" style. 5 thin
+           radial bars at 0°, 72°, 144°, 216°, 288°, each a dark
+           narrow box flush with the bottom face. conaffinity=0 so it
+           never participates in collisions; group=1 so the offscreen
+           camera renders it. Scaled with the 1.5x larger brick. -->
+      <geom name="star_arm_0" type="box"
+            pos="0 0 0.0008" size="0.0018 0.020 0.0007"
+            euler="0 0 0"
+            rgba="0.10 0.10 0.10 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+      <geom name="star_arm_1" type="box"
+            pos="0 0 0.0008" size="0.0018 0.020 0.0007"
+            euler="0 0 1.2566370614"
+            rgba="0.10 0.10 0.10 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+      <geom name="star_arm_2" type="box"
+            pos="0 0 0.0008" size="0.0018 0.020 0.0007"
+            euler="0 0 2.5132741229"
+            rgba="0.10 0.10 0.10 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+      <geom name="star_arm_3" type="box"
+            pos="0 0 0.0008" size="0.0018 0.020 0.0007"
+            euler="0 0 3.7699111843"
+            rgba="0.10 0.10 0.10 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+      <geom name="star_arm_4" type="box"
+            pos="0 0 0.0008" size="0.0018 0.020 0.0007"
+            euler="0 0 5.0265482457"
+            rgba="0.10 0.10 0.10 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+      <!-- Small dark central hub so the bars meet cleanly in the
+           middle. -->
+      <geom name="star_hub" type="cylinder"
+            pos="0 0 0.0008" size="0.0055 0.0007"
+            rgba="0.10 0.10 0.10 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0"      name="bottom_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.036"  name="top_face_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.043"  name="stud_top_site"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

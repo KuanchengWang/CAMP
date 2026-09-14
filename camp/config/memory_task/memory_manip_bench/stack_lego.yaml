@@ -1,0 +1,28 @@
+# Stage-1 memory pretraining source for the Memory-Manip-Bench task "stack_lego" (LegoStackingVision).
+# Used by:  python train.py --config-name=pretrain_memory_image_3d memory_task=memory_manip_bench/stack_lego
+name: stack_lego
+env_name: LegoStackingVision
+hdf5_path: data/image_legostacking.hdf5
+
+# Observation subset the memory module sees: one external camera + proprio.
+# The Stage-2 policy may use a superset (it adds the wrist camera).
+shape_meta:
+  obs:
+    peg_focus_view_image:
+      shape: [3, 96, 96]
+      type: rgb
+    robot0_eef_pos:
+      shape: [3]
+      type: low_dim
+    robot0_eef_quat:
+      shape: [4]
+      type: low_dim
+    robot0_gripper_qpos:
+      shape: [2]
+      type: low_dim
+  action:
+    shape: [4]          # derived from rot_repr at runtime (none -> pos(3)+gripper(1))
+
+rot_repr: none          # orientation channel reconstructed by the memory: none | quat | rot6d
+hidden_size: 64
+past_chunk_H: 600       # must cover the longest demo (control steps / action_step_subsample)

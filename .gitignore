@@ -1,0 +1,33 @@
+# data, checkpoints, run outputs
+data/
+outputs/
+wandb/
+logs/
+multirun/
+*.log
+*.hdf5
+*.h5
+*.zarr
+*.zarr.zip
+*.pt
+*.pth
+*.ckpt
+custom_dataset/
+MUJOCO_LOG.TXT
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# editors / OS
+.vscode/
+.idea/
+.claude/
+*.swp
+.DS_Store

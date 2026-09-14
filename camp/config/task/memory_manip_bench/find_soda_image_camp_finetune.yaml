@@ -1,0 +1,89 @@
+name: find_soda_image_camp_finetune
+
+# CAMP (Stage 2) on the Memory-Manip-Bench task "find_soda" (FindSodaVision): Diffusion Policy
+# conditioned on the pretrained memory module, whose recurrent core is
+# finetuned jointly.  Same observation set, env runner and hdf5 as the
+# vanilla-DP config `find_soda_image.yaml`; the dataset additionally pre-encodes
+# every episode through the frozen memory encoder.
+#
+# Pair with:
+#   python train.py --config-name=train_camp_image_3d_finetune \
+#     task=memory_manip_bench/find_soda_image_camp_finetune \
+#     lstm_checkpoint_path=<Stage-1 run>/best_model.pt
+
+task_name: find_soda
+env_name: FindSodaVision
+dataset_path: data/image_findsoda.hdf5
+abs_action: true
+rotation_rep: rotation_6d        # DP action layout; the memory module keeps its own (rot_repr from its ckpt)
+default_orientation_axisangle: [3.14159265, 0.0, 0.0]
+
+# Must match the Stage-1 checkpoint (see camp/config/memory_task/memory_manip_bench/find_soda.yaml).
+memory:
+  hidden_size: 128
+
+image_shape: &image_shape [3, 96, 96]
+shape_meta: &shape_meta
+  # Must be a SUPERSET of the memory module's observation keys.
+  obs:
+    drawerview_image:
+      shape: *image_shape
+      type: rgb
+    robot0_eye_in_hand_image:
+      shape: *image_shape
+      type: rgb
+    robot0_eef_pos:
+      shape: [3]
+      type: low_dim
+    robot0_eef_quat:
+      shape: [4]
+      type: low_dim
+    robot0_gripper_qpos:
+      shape: [2]
+      type: low_dim
+  action:
+    shape: [10]   # [goal_pos(3), rot6d(6), gripper(1)]
+
+env_runner:
+  _target_: camp.env_runner.memory_manip_image_runner.MemoryManipImageRunner
+  env_name: ${task.env_name}
+  dataset_path: ${task.dataset_path}
+  shape_meta: *shape_meta
+  n_train: 4
+  n_train_vis: 2
+  train_start_seed: 0
+  n_test: 20
+  n_test_vis: 4
+  test_start_seed: 100000
+  max_steps: 1500
+  n_obs_steps: ${n_obs_steps}
+  n_action_steps: ${n_action_steps}
+  render_obs_key: drawerview_image
+  abs_action: ${task.abs_action}
+  rotation_rep: ${task.rotation_rep}
+  default_orientation_axisangle: ${task.default_orientation_axisangle}
+  record_for_viz: ${oc.select:rollout_viz.enabled,false}   # keep per-env trajectories for the memory-reconstruction PDFs
+  fps: 10
+  past_action: ${past_action_visible}
+  n_envs: ${oc.select:rollout_n_envs,null}
+  rollout_mode: ${oc.select:rollout_mode,wandb}
+
+dataset:
+  _target_: camp.dataset.memory_manip_camp_finetune_dataset.MemoryManipCAMPFinetuneDataset
+  shape_meta: *shape_meta
+  dataset_path: ${task.dataset_path}
+  lstm_checkpoint_path: ${lstm_checkpoint_path}
+  lstm_normalizer_path: null       # defaults to <ckpt_dir>/normalizer.pt
+  horizon: ${horizon}
+  pad_before: ${eval:'${n_obs_steps}-1+${n_latency_steps}'}
+  pad_after: ${eval:'${n_action_steps}-1'}
+  n_obs_steps: ${n_obs_steps}
+  abs_action: ${task.abs_action}
+  rotation_rep: ${task.rotation_rep}
+  action_key: actions_abs
+  use_legacy_normalizer: false
+  use_cache: true
+  max_demos: null
+  seed: 42
+  val_ratio: 0.05
+  device: ${training.device}      # where the one-time pre-encoding runs

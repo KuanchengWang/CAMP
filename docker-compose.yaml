@@ -1,0 +1,35 @@
+# =============================================================================
+#  docker-compose.yaml — GPU services for CAMP
+#
+#    docker compose build
+#    docker compose run --rm dev                      # interactive shell
+#    docker compose run --rm dev python train.py --config-name=pretrain_memory_image \
+#        memory_task=memory_t_bench/multi_goals
+#
+#  The repository is live-mounted at /workspace, so edits on the host are
+#  visible inside the container. data/ and data/outputs/ live on the host.
+#  Select GPUs with NVIDIA_VISIBLE_DEVICES=0 (default: all).
+# =============================================================================
+
+x-defaults: &defaults
+  build: .
+  image: camp:latest
+  runtime: nvidia
+  shm_size: '48gb'
+  environment:
+    - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+    - NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+    - MUJOCO_GL=egl
+    - WANDB_API_KEY=${WANDB_API_KEY:-}
+    - HF_TOKEN=${HF_TOKEN:-}
+  volumes:
+    - .:/workspace
+    - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+  working_dir: /workspace
+
+services:
+  dev:
+    <<: *defaults
+    stdin_open: true
+    tty: true
+    command: bash

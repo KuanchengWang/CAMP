@@ -1,0 +1,100 @@
+defaults:
+  - _self_
+  - memory_task: memory_t_bench/multi_goals
+
+# Stage 1 of CAMP on a Memory-T-Bench task: pretrain the memory module (an LSTM
+# over per-step image features + actions) to reconstruct its own past action
+# trajectory. Produces <run_dir>/best_model.pt + normalizer.pt, which Stage 2
+# (train_camp_image_{frozen,finetune}) consumes via lstm_checkpoint_path.
+#
+#   python train.py --config-name=pretrain_memory_image memory_task=memory_t_bench/multi_goals
+
+name: pretrain_memory_image_${memory_task.name}
+_target_: camp.workspace.pretrain_memory_image_workspace.PretrainMemoryImageWorkspace
+
+memory_pretrain:
+  # ---- data ----
+  zarr_path: ${memory_task.zarr_path}
+  hf_repo_id: ${memory_task.hf_repo_id}
+  hf_filename: ${memory_task.hf_filename}
+  dataset_class: camp.dataset.memory_t_memory_pretrain_dataset.MemoryTMemoryPretrainDataset
+  val_ratio: 0.15
+  seed: 42
+  max_train_episodes: null
+  # 1 = one memory step per control step. Must equal `action_step_subsample`
+  # of the Stage-2 config that consumes this checkpoint.
+  action_step_subsample: 1
+
+  # ---- visual encoder (same robomimic ResNet as the DP image policy) ----
+  crop_shape: [76, 76]
+  obs_encoder_group_norm: true
+  eval_fixed_crop: true
+  freeze_encoder: false
+  num_kp: 32
+
+  # ---- memory module ----
+  hidden_size: ${memory_task.hidden_size}
+  num_layers: 2
+  dropout: 0.1
+
+  # ---- future action head (off for the image variant) ----
+  use_future_head: false
+  chunk_H: 16
+  num_future_modes: 1
+  future_abstraction: raw
+  future_n_bases: 32
+  future_dct_freq_decay: 0.0
+  future_mode_cls_weight: 0.1
+  future_entropy_weight: 0.01
+
+  # ---- past action head: DCT reconstruction of the past trajectory ----
+  use_past_head: true
+  past_chunk_H: ${memory_task.past_chunk_H}
+  past_abstraction: dct
+  past_n_bases: 32
+  past_dct_freq_decay: 0.0
+  past_temporal_weight: uniform
+  past_temporal_alpha: 1.0
+  past_consistency_weight: 1
+  past_consistency_n_steps: [1, 2, 4, 8, 16, 32, 64, 128, 256]
+
+  # ---- optional VQ bottleneck on the hidden state ----
+  use_vq: false
+  vq_n_codes: 512
+  vq_commitment_weight: 0.25
+
+  # ---- losses ----
+  future_loss_weight: 1.0
+  past_loss_weight: 1.0
+  l1_on_hidden_state: true
+  l1_weight: 0.1
+
+  # ---- input action augmentation ----
+  action_noise_scale: 0.1
+  action_dropout_prob: 0.05
+  action_noise_warmup: 50
+
+  # ---- optimisation ----
+  batch_size: 16
+  num_epochs: 1000
+  lr: 0.0001
+  device: cuda
+  num_workers: 4
+
+  # ---- output / logging ----
+  output_dir: null            # null -> the hydra run dir below
+  log_mode: local             # wandb | local (TensorBoard only) | disabled
+  log_per_step: true
+  use_wandb: false
+  wandb_project: camp_memory_pretrain
+  wandb_entity: null
+  wandb_run_name: null
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}
+  sweep:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}
+    subdir: ${hydra.job.num}

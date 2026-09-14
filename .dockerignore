@@ -1,0 +1,23 @@
+# keep the build context small: data / outputs are mounted at runtime
+data/
+outputs/
+wandb/
+multirun/
+*.log
+*.hdf5
+*.h5
+*.zarr
+*.zarr.zip
+*.pt
+*.pth
+*.ckpt
+custom_dataset/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.git/
+.gitignore
+.vscode/
+.idea/
+.claude/

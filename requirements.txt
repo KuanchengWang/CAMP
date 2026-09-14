@@ -1,0 +1,65 @@
+# Python dependencies for CAMP (Python 3.11, pip).
+#
+# torch / torchvision are NOT listed: the Dockerfile inherits them from the
+# pytorch/pytorch base image (install the CUDA build matching your driver first
+# if you set up an environment by hand).
+#
+# gym==0.21.0 is installed separately by the Dockerfile: it needs `pip<24.1` +
+# `setuptools==65.5.0` to build (upstream Diffusion Policy and the Memory-T-Bench
+# envs use the gym 0.21 API).
+
+# numerical / data
+numpy<2
+scipy
+pandas
+numba>=0.56
+numcodecs>=0.10,<0.13
+zarr>=2.12,<3
+h5py>=3.7
+psutil
+
+# config / logging
+hydra-core>=1.2
+omegaconf>=2.2
+wandb>=0.13
+tensorboard
+tqdm
+dill>=0.3
+filelock
+PyYAML>=6.0
+click>=8
+
+# diffusion / vision.  diffusers 0.27.2 is the last release that still exports
+# the optimizer helpers upstream Diffusion Policy imports; it in turn needs
+# huggingface_hub < 0.26.
+diffusers==0.27.2
+huggingface_hub<0.26
+einops>=0.4
+robomimic==0.2.0          # ResNet/SpatialSoftmax observation encoder used by DP and the memory module
+
+# I/O
+av
+imageio>=2.22
+imageio-ffmpeg>=0.4
+imagecodecs                # JPEG-2000 replay-buffer cache for the Memory-Manip-Bench hdf5 datasets
+opencv-python>=4.6
+
+# misc
+threadpoolctl>=3.1
+matplotlib>=3.6,<3.9      # upstream Diffusion Policy still uses matplotlib.cm.get_cmap (removed in 3.9)
+scikit-image>=0.19
+
+# Memory-T-Bench (2D pymunk) environments
+pymunk>=6.2,<7             # PushT envs use the pymunk 6 collision-handler API
+pygame>=2.1
+shapely>=1.8,<2
+
+# Memory-Manip-Bench: stock robosuite 1.5.1 (MuJoCo 3) + teleop helpers
+mujoco==3.2.3
+robosuite==1.5.1
+termcolor
+pynput
+Pillow
+
+# tests
+pytest

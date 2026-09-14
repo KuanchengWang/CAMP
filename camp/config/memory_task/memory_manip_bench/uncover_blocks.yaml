@@ -1,0 +1,28 @@
+# Stage-1 memory pretraining source for the Memory-Manip-Bench task "uncover_blocks" (UncoverBlockVisionHard).
+# Used by:  python train.py --config-name=pretrain_memory_image_3d memory_task=memory_manip_bench/uncover_blocks
+name: uncover_blocks
+env_name: UncoverBlockVisionHard
+hdf5_path: data/image_uncoverblock.hdf5
+
+# Observation subset the memory module sees: one external camera + proprio.
+# The Stage-2 policy may use a superset (it adds the wrist camera).
+shape_meta:
+  obs:
+    agentview_image:
+      shape: [3, 96, 96]
+      type: rgb
+    robot0_eef_pos:
+      shape: [3]
+      type: low_dim
+    robot0_eef_quat:
+      shape: [4]
+      type: low_dim
+    robot0_gripper_qpos:
+      shape: [2]
+      type: low_dim
+  action:
+    shape: [4]          # derived from rot_repr at runtime (none -> pos(3)+gripper(1))
+
+rot_repr: none          # orientation channel reconstructed by the memory: none | quat | rot6d
+hidden_size: 64
+past_chunk_H: 800       # must cover the longest demo (control steps / action_step_subsample)

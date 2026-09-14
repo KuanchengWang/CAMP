@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Normal Lego brick (2x2) — top has 4 studs, bottom is hollow with 4
+  perimeter walls (so studs from a brick BELOW slide cleanly into the
+  hollow interior, giving a flush stack).
+
+  Geometry (body-frame, origin at bottom face center) — 60 x 60 x 36 mm
+  outer (1.5x scaled-up from real LEGO for easy gripper manipulation
+  and clear visibility at 96x96 policy resolution):
+      Total body  : 60 x 60 x 36 mm
+      Top plate   : 60 x 60 x 6  mm at z = 33 mm  (z range 30-36)
+      4 walls     : 2 mm thick around perimeter, 30 mm tall (z range 0-30)
+      Hollow      : 56 x 56 x 30 mm interior between the 4 walls
+      4 studs     : r = 8 mm, h = 7 mm at (±15, ±15) on top plate
+
+  Studs of a brick BELOW span ±23 mm horizontally; interior half-width
+  is 28 mm → 5 mm radial clearance per side, generous for "insertion".
+
+  Body color (rgba) is overwritten at reset by the env so any color can
+  be the "normal" or "star" brick in any given episode.
+-->
+<mujoco model="brick_normal">
+  <asset>
+    <material name="MatBrickNormal" rgba="0.85 0.18 0.18 1.0"
+              specular="0.40" shininess="0.50" reflectance="0.10"/>
+  </asset>
+  <worldbody>
+    <body>
+    <body name="object">
+      <!-- Top plate (6 mm thick, full footprint). -->
+      <geom name="top_plate" type="box"
+            pos="0 0 0.033" size="0.030 0.030 0.003"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <!-- 4 studs on top (r=8mm, h=7mm) at (±15, ±15) mm. -->
+      <geom name="stud_pp" type="cylinder"
+            pos="0.015 0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="stud_pn" type="cylinder"
+            pos="0.015 -0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="stud_np" type="cylinder"
+            pos="-0.015 0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="stud_nn" type="cylinder"
+            pos="-0.015 -0.015 0.0395" size="0.008 0.0035"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <!-- 4 perimeter walls (2 mm thick, 30 mm tall) — N/S walls span
+           full X; E/W walls fit between them. The 56x56 interior gives
+           the studs of a brick below (which extend to ±23 mm) ~5 mm
+           radial clearance per side — generous for easy stacking. -->
+      <geom name="wall_north" type="box"
+            pos="0 0.029 0.015" size="0.030 0.001 0.015"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="wall_south" type="box"
+            pos="0 -0.029 0.015" size="0.030 0.001 0.015"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="wall_east" type="box"
+            pos="0.029 0 0.015" size="0.001 0.028 0.015"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <geom name="wall_west" type="box"
+            pos="-0.029 0 0.015" size="0.001 0.028 0.015"
+            material="MatBrickNormal"
+            friction="1.0 0.05 0.001" density="700"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <!-- A dark thin disc inset slightly above the bottom face,
+           visible only when the brick is flipped. Marks the brick as
+           "normal" (negative emboss reads as the LEGO anti-stud
+           pattern's central tube). conaffinity=0 → no physics. -->
+      <geom name="bottom_anti_stud" type="cylinder"
+            pos="0 0 0.0010" size="0.009 0.0008"
+            rgba="0.20 0.20 0.22 1"
+            conaffinity="0" contype="0"
+            group="1"/>
+
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0"      name="bottom_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.036"  name="top_face_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.043"  name="stud_top_site"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

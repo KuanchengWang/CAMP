@@ -1,0 +1,60 @@
+name: swap_direct_image_camp_finetune
+
+# Must match the Stage-1 checkpoint (camp/config/memory_task/memory_t_bench/*.yaml).
+memory:
+  hidden_size: 64
+
+image_shape: &image_shape [3, 96, 96]
+shape_meta: &shape_meta
+  obs:
+    image:
+      shape: *image_shape
+      type: rgb
+    agent_pos:
+      shape: [2]
+      type: low_dim
+  action:
+    shape: [2]
+
+env_runner:
+  _target_: camp.env_runner.pusht_image_two_swap_runner.PushTImageTwoSwapRunner
+  n_train: 6
+  n_train_vis: 6
+  train_start_seed: 0
+  n_test: 50
+  n_test_vis: 50
+  legacy_test: False
+  test_start_seed: 100000
+  max_steps: 500
+  n_obs_steps: ${n_obs_steps}
+  n_action_steps: ${n_action_steps}
+  fps: 10
+  past_action: ${past_action_visible}
+  # Rollout knobs (overridable from the top-level workspace yaml):
+  #   n_envs        — envs in parallel per chunk. null → n_train+n_test.
+  #                   Pair a small int with rollout_mode=local on RAM-tight boxes.
+  #   rollout_mode  — "wandb" (upload videos to wandb) or "local"
+  #                   (save to <output_dir>/epoch_<E>_rollout/; wandb still
+  #                   gets the numerical metrics).
+  n_envs: ${oc.select:rollout_n_envs,null}
+  rollout_mode: ${oc.select:rollout_mode,wandb}
+  blue_start_side: 'random'
+
+# Finetune-LSTM + DP via the unified MemoryT-Bench loader. Downloads from
+# harrywang01/Memory-T-Bench on first use, cached at ~/.cache/huggingface.
+# Old class (CAMPImageFinetuneDataset) preserved for ref.
+dataset:
+  _target_: camp.dataset.memory_t_camp_image_dataset.MemoryTCAMPImageDataset
+  zarr_path: null
+  hf_repo_id: harrywang01/Memory-T-Bench
+  hf_filename: swap-direct/data.zarr.zip
+  horizon: ${horizon}
+  pad_before: ${eval:'${n_obs_steps}-1'}
+  pad_after: ${eval:'${n_action_steps}-1'}
+  seed: 42
+  val_ratio: 0.02
+  max_train_episodes: null
+  mode: finetune
+  lstm_checkpoint_path: ${lstm_checkpoint_path}
+  lstm_normalizer_path: null
+  device: ${training.device}

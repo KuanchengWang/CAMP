@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Three-drawer parallel cassette for the FindSoda task.
+
+  Three INDEPENDENT articulated drawer cassettes laid out side-by-side
+  along the asset's local Y axis. Each cassette is:
+
+      pedestal (black, static)  -> raises the drawer to working height
+      shell    (wood, static)   -> covers drawer when closed; open on
+                                   front (-X) and bottom; the gripper
+                                   sees only the drawer face when the
+                                   drawer is closed.
+      drawer   (wood, slides)   -> open-top tray hiding inside the shell
+                                   when closed. Pulling the handle slides
+                                   the drawer out in -X, gradually
+                                   revealing the cavity (and whatever is
+                                   inside) from above.
+
+  Asset frame:
+      +X = away from robot ("back")
+      -X = toward robot   ("front", drawer pull direction)
+      +Y = operator's right (drawers stack along Y)
+      +Z = up. Asset Z origin sits at the table top.
+
+  Cassette dimensions (per drawer, larger than the previous version):
+      pedestal      :  0.22 X x 0.26 Y x 0.08 H
+      shell outer   :  0.21 X x 0.25 Y x 0.115 Z (open front, no floor)
+      drawer outer  :  0.20 X x 0.24 Y x 0.11 Z  (open top)
+      drawer cavity :  0.195 X x 0.235 Y x 0.105 Z (gripper fits inside)
+      slide range   :  [0, 0.18] m along -X
+
+  Cassettes are at asset-local Y = {+0.34, 0, -0.34} so each pedestal
+  ends ~3 cm short of the table edge after the per-episode XY noise.
+
+  Handle (gripper-pullable, NOT meant to be grasped):
+      Horizontal bar 12 cm wide (r=10 mm), mounted 5 cm in FRONT of the
+      drawer face on two posts. The 5 cm gap lets the gripper dip in from
+      above and hook the bar comfortably.
+-->
+<mujoco model="three_drawer_parallel_articulated">
+  <asset>
+    <texture file="../../textures/light-wood.png" type="cube" name="tex-cabinet-wood"/>
+    <material name="MatCabinetWood" reflectance="0.05" shininess="0.15" specular="0.2"
+              texrepeat="2 2" texture="tex-cabinet-wood" texuniform="true"/>
+    <material name="MatPedestal" reflectance="0.05" shininess="0.10" specular="0.15"
+              rgba="0.10 0.10 0.12 1"/>
+    <material name="MatHandleMetal" reflectance="0.6" shininess="0.7" specular="0.6"
+              rgba="0.78 0.78 0.82 1"/>
+  </asset>
+
+  <worldbody>
+    <body>
+    <body name="object">
+
+      <!-- =========================================================
+           DRAWER 0 (LEFT, +Y in asset frame)
+           ========================================================= -->
+      <geom name="pedestal_0" type="box" material="MatPedestal"
+            pos="0 0.34 0.040" size="0.110 0.130 0.040"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_0_top" type="box" material="MatCabinetWood"
+            pos="0 0.34 0.1925" size="0.105 0.125 0.0025"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_0_back" type="box" material="MatCabinetWood"
+            pos="0.1025 0.34 0.1375" size="0.0025 0.125 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_0_left" type="box" material="MatCabinetWood"
+            pos="0 0.4625 0.1375" size="0.105 0.0025 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_0_right" type="box" material="MatCabinetWood"
+            pos="0 0.2175 0.1375" size="0.105 0.0025 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <body name="drawer_0_link" pos="0 0.34 0.135">
+        <inertial pos="0 0 0" mass="0.6" diaginertia="0.001 0.001 0.001"/>
+        <joint name="drawer_0_joint" type="slide" axis="-1 0 0"
+               range="0 0.18" damping="1.0" frictionloss="0.1"/>
+        <geom name="drawer_0_floor" type="box" material="MatCabinetWood"
+              pos="0 0 -0.0500" size="0.100 0.120 0.0025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_back" type="box" material="MatCabinetWood"
+              pos="0.0975 0 0" size="0.0025 0.1175 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_side_L" type="box" material="MatCabinetWood"
+              pos="0 0.1175 0" size="0.100 0.0025 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_side_R" type="box" material="MatCabinetWood"
+              pos="0 -0.1175 0" size="0.100 0.0025 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_face" type="box" material="MatCabinetWood"
+              pos="-0.0975 0 0" size="0.0025 0.1175 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_handle_post_L" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0 0.7071068 0"
+              pos="-0.1225 0.055 0" size="0.005 0.025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_handle_post_R" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0 0.7071068 0"
+              pos="-0.1225 -0.055 0" size="0.005 0.025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_0_handle_bar" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0.7071068 0 0"
+              pos="-0.1475 0 0" size="0.010 0.060"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <site name="drawer_0_handle_site" pos="-0.1475 0 0" size="0.005" rgba="0 0 0 0"/>
+      </body>
+
+      <!-- =========================================================
+           DRAWER 1 (MIDDLE)
+           ========================================================= -->
+      <geom name="pedestal_1" type="box" material="MatPedestal"
+            pos="0 0 0.040" size="0.110 0.130 0.040"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_1_top" type="box" material="MatCabinetWood"
+            pos="0 0 0.1925" size="0.105 0.125 0.0025"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_1_back" type="box" material="MatCabinetWood"
+            pos="0.1025 0 0.1375" size="0.0025 0.125 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_1_left" type="box" material="MatCabinetWood"
+            pos="0 0.1225 0.1375" size="0.105 0.0025 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_1_right" type="box" material="MatCabinetWood"
+            pos="0 -0.1225 0.1375" size="0.105 0.0025 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <body name="drawer_1_link" pos="0 0 0.135">
+        <inertial pos="0 0 0" mass="0.6" diaginertia="0.001 0.001 0.001"/>
+        <joint name="drawer_1_joint" type="slide" axis="-1 0 0"
+               range="0 0.18" damping="1.0" frictionloss="0.1"/>
+        <geom name="drawer_1_floor" type="box" material="MatCabinetWood"
+              pos="0 0 -0.0500" size="0.100 0.120 0.0025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_back" type="box" material="MatCabinetWood"
+              pos="0.0975 0 0" size="0.0025 0.1175 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_side_L" type="box" material="MatCabinetWood"
+              pos="0 0.1175 0" size="0.100 0.0025 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_side_R" type="box" material="MatCabinetWood"
+              pos="0 -0.1175 0" size="0.100 0.0025 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_face" type="box" material="MatCabinetWood"
+              pos="-0.0975 0 0" size="0.0025 0.1175 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_handle_post_L" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0 0.7071068 0"
+              pos="-0.1225 0.055 0" size="0.005 0.025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_handle_post_R" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0 0.7071068 0"
+              pos="-0.1225 -0.055 0" size="0.005 0.025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_1_handle_bar" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0.7071068 0 0"
+              pos="-0.1475 0 0" size="0.010 0.060"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <site name="drawer_1_handle_site" pos="-0.1475 0 0" size="0.005" rgba="0 0 0 0"/>
+      </body>
+
+      <!-- =========================================================
+           DRAWER 2 (RIGHT, -Y in asset frame)
+           ========================================================= -->
+      <geom name="pedestal_2" type="box" material="MatPedestal"
+            pos="0 -0.34 0.040" size="0.110 0.130 0.040"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_2_top" type="box" material="MatCabinetWood"
+            pos="0 -0.34 0.1925" size="0.105 0.125 0.0025"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_2_back" type="box" material="MatCabinetWood"
+            pos="0.1025 -0.34 0.1375" size="0.0025 0.125 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_2_left" type="box" material="MatCabinetWood"
+            pos="0 -0.2175 0.1375" size="0.105 0.0025 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <geom name="shell_2_right" type="box" material="MatCabinetWood"
+            pos="0 -0.4625 0.1375" size="0.105 0.0025 0.0575"
+            group="0" friction="1.0 0.005 0.0001"/>
+      <body name="drawer_2_link" pos="0 -0.34 0.135">
+        <inertial pos="0 0 0" mass="0.6" diaginertia="0.001 0.001 0.001"/>
+        <joint name="drawer_2_joint" type="slide" axis="-1 0 0"
+               range="0 0.18" damping="1.0" frictionloss="0.1"/>
+        <geom name="drawer_2_floor" type="box" material="MatCabinetWood"
+              pos="0 0 -0.0500" size="0.100 0.120 0.0025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_back" type="box" material="MatCabinetWood"
+              pos="0.0975 0 0" size="0.0025 0.1175 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_side_L" type="box" material="MatCabinetWood"
+              pos="0 0.1175 0" size="0.100 0.0025 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_side_R" type="box" material="MatCabinetWood"
+              pos="0 -0.1175 0" size="0.100 0.0025 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_face" type="box" material="MatCabinetWood"
+              pos="-0.0975 0 0" size="0.0025 0.1175 0.0525"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_handle_post_L" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0 0.7071068 0"
+              pos="-0.1225 0.055 0" size="0.005 0.025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_handle_post_R" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0 0.7071068 0"
+              pos="-0.1225 -0.055 0" size="0.005 0.025"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="drawer_2_handle_bar" type="capsule" material="MatHandleMetal"
+              quat="0.7071068 0.7071068 0 0"
+              pos="-0.1475 0 0" size="0.010 0.060"
+              group="0" density="200" friction="1.0 0.005 0.0001"/>
+        <site name="drawer_2_handle_site" pos="-0.1475 0 0" size="0.005" rgba="0 0 0 0"/>
+      </body>
+
+      <site name="bottom_site" pos="0 0 0" rgba="0 0 0 0" size="0.005"/>
+      <site name="top_site"    pos="0 0 0.20" rgba="0 0 0 0" size="0.005"/>
+      <site name="horizontal_radius_site" pos="0.105 0 0" rgba="0 0 0 0" size="0.005"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

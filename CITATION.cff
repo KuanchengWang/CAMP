@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use CAMP, Memory-T-Bench or Memory-Manip-Bench, please cite the paper below."
+title: "CAMP: Compressed Action Memory Policy"
+authors:
+  - family-names: Wang
+    given-names: Kuancheng
+  - family-names: Yeom
+    given-names: Seungho
+  - family-names: Cao
+    given-names: Jinglin
+  - family-names: Zhi
+    given-names: Yuheng
+  - family-names: Shinde
+    given-names: Nikhil
+  - family-names: Yip
+    given-names: Michael
+license: MIT
+url: "https://robo-camp.github.io/"
+preferred-citation:
+  type: article
+  title: "Remember what you did?: Learning Behavioral Memories for Partially Observable Object Manipulation"
+  authors:
+    - family-names: Wang
+      given-names: Kuancheng
+    - family-names: Yeom
+      given-names: Seungho
+    - family-names: Cao
+      given-names: Jinglin
+    - family-names: Zhi
+      given-names: Yuheng
+    - family-names: Shinde
+      given-names: Nikhil
+    - family-names: Yip
+      given-names: Michael
+  year: 2026
+  journal: "arXiv preprint arXiv:2606.21188"
+  url: "https://arxiv.org/abs/2606.21188"

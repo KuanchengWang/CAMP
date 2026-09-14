@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Peg asset for the InsertPeg task.
+
+  TWO-PIECE construction:
+      * SHAFT  — thin brushed-steel cylinder (r = 0.010, len = 0.080)
+                 the INSERTION end. Fits the 0.016 m hole with 6 mm
+                 radial clearance — roomy, easy to drop in.
+      * HANDLE — wider darker grip on TOP (r = 0.020, len = 0.040)
+                 unambiguously identifies the "grasp end". Wider
+                 than the hole, so when the shaft is fully inserted
+                 the handle sits ON the rim — natural mechanical
+                 stop.
+
+  Body origin sits at the SHAFT'S BOTTOM face so we can read peg
+  bottom xyz directly from the bottom_site.
+
+  Design intent: peg starts in its stand SHAFT-DOWN, with the handle
+  exposed for the gripper. After grasping the handle the agent
+  inserts the shaft into a hole; in the correct hole the handle
+  comes to rest on the polished rim.
+-->
+<mujoco model="peg">
+  <asset>
+    <material name="MatPegShaft"  rgba="0.78 0.80 0.86 1.0"
+              specular="0.85" shininess="0.75" reflectance="0.45"/>
+    <material name="MatPegHandle" rgba="0.32 0.20 0.10 1.0"
+              specular="0.30" shininess="0.30" reflectance="0.10"/>
+    <material name="MatPegBand"   rgba="0.55 0.55 0.60 1.0"
+              specular="0.55" shininess="0.50" reflectance="0.20"/>
+  </asset>
+  <worldbody>
+    <body>
+    <body name="object">
+      <!-- Insertion shaft: thin DENSE steel cylinder. Heavy so the
+           peg's centre of mass sits BELOW the band — when the peg
+           rests in its stand (band on the cup rim) it then hangs like
+           a pendulum (stable & upright) rather than balancing in
+           neutral equilibrium and tipping out at the slightest nudge. -->
+      <geom name="shaft" type="cylinder"
+            pos="0 0 0.040" size="0.010 0.040"
+            material="MatPegShaft"
+            friction="1.0 0.05 0.001" density="2200"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <!-- Decorative steel ring at the shaft/handle boundary so the
+           transition reads cleanly on every camera. -->
+      <geom name="band" type="cylinder"
+            pos="0 0 0.080" size="0.020 0.0025"
+            material="MatPegBand"
+            friction="1.0 0.05 0.001" density="900"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <!-- Wide handle (grasp end) — clearly different colour and
+           larger radius than the shaft. Cannot enter the hole, so
+           when the shaft fully seats the handle stops on the rim. -->
+      <geom name="handle" type="cylinder"
+            pos="0 0 0.1025" size="0.020 0.020"
+            material="MatPegHandle"
+            friction="1.0 0.05 0.001" density="280"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <!-- Tiny knob on top of the handle — purely visual, makes the
+           "top" identifiable from above. -->
+      <geom name="knob" type="cylinder"
+            pos="0 0 0.124" size="0.012 0.002"
+            material="MatPegBand"
+            friction="1.0 0.05 0.001" density="200"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0"      name="bottom_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.080"  name="shaft_top_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.126"  name="top_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0.020 0 0.10"
+            name="horizontal_radius_site"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

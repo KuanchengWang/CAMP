@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mushroom-style opaque cover for the UncoverBlock task. A light-blue
+  HOLLOW elongated hemispherical SHELL (procedurally-generated mesh —
+  see `dome_shell.obj`) with a brown cylindrical knob on top. The
+  shell's bottom is open so a small block can sit on the table
+  underneath the cover, fully concealed by the opaque shell from any
+  reasonable camera angle, and clearly visible the moment the cover
+  is lifted.
+
+  Geometry (body-frame, origin at the cover's bottom rim centre):
+      Dome SHELL (visual): single mesh `dome_shell` — a smooth
+                       elongated hemisphere with semi-axes
+                       a = 0.060, c = 0.090, wall thickness 4 mm,
+                       1026 vertices / 2048 triangles. Has both an
+                       OUTER and an INNER surface plus a thin annular
+                       rim, so the shell is opaque from every viewing
+                       angle (no gaps, no transparency, no z-fighting
+                       at the bottom). conaffinity=0 + contype=0 →
+                       VISUAL ONLY.
+      Rim collision  : 16 wedge boxes forming a 12 mm tall hollow
+                       cylindrical shell at z = 0..0.012, outer radius
+                       0.060, inner radius 0.052. Provides table-rest
+                       contact + a graspable side surface.
+      Stem           : brown cylinder, r = 0.010, h = 0.030, on apex.
+      Knob (handle)  : brown cylinder, r = 0.014, h = 0.028. Gripper.
+-->
+<mujoco model="cover">
+  <asset>
+    <material name="MatCoverDome" rgba="0.62 0.80 0.92 1.0"
+              specular="0.45" shininess="0.55" reflectance="0.10"/>
+    <material name="MatCoverKnob" rgba="0.50 0.30 0.18 1.0"
+              specular="0.30" shininess="0.30" reflectance="0.05"/>
+    <mesh name="dome_shell" file="dome_shell.obj"/>
+  </asset>
+  <worldbody>
+    <body>
+    <body name="object">
+      <!-- VISUAL hollow hemispherical shell — single smooth mesh. -->
+      <geom name="dome_visual" type="mesh" mesh="dome_shell"
+            pos="0 0 0"
+            material="MatCoverDome"
+            conaffinity="0" contype="0"
+            group="1"/>
+
+      <!-- COLLISION rim — 16 wedge boxes around the bottom 12 mm of
+           the cover. Provides table-rest contact + a graspable side
+           if the gripper goes for the dome. -->
+      <geom name="rim_w00" type="box" pos= "0.05600  0.00000 0.006" size="0.004 0.0117 0.006" euler="0 0 0.0000" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w01" type="box" pos= "0.05174  0.02143 0.006" size="0.004 0.0117 0.006" euler="0 0 0.3927" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w02" type="box" pos= "0.03960  0.03960 0.006" size="0.004 0.0117 0.006" euler="0 0 0.7854" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w03" type="box" pos= "0.02143  0.05174 0.006" size="0.004 0.0117 0.006" euler="0 0 1.1781" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w04" type="box" pos= "0.00000  0.05600 0.006" size="0.004 0.0117 0.006" euler="0 0 1.5708" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w05" type="box" pos="-0.02143  0.05174 0.006" size="0.004 0.0117 0.006" euler="0 0 1.9635" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w06" type="box" pos="-0.03960  0.03960 0.006" size="0.004 0.0117 0.006" euler="0 0 2.3562" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w07" type="box" pos="-0.05174  0.02143 0.006" size="0.004 0.0117 0.006" euler="0 0 2.7489" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w08" type="box" pos="-0.05600  0.00000 0.006" size="0.004 0.0117 0.006" euler="0 0 3.1416" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w09" type="box" pos="-0.05174 -0.02143 0.006" size="0.004 0.0117 0.006" euler="0 0 3.5343" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w10" type="box" pos="-0.03960 -0.03960 0.006" size="0.004 0.0117 0.006" euler="0 0 3.9270" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w11" type="box" pos="-0.02143 -0.05174 0.006" size="0.004 0.0117 0.006" euler="0 0 4.3197" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w12" type="box" pos= "0.00000 -0.05600 0.006" size="0.004 0.0117 0.006" euler="0 0 4.7124" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w13" type="box" pos= "0.02143 -0.05174 0.006" size="0.004 0.0117 0.006" euler="0 0 5.1051" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w14" type="box" pos= "0.03960 -0.03960 0.006" size="0.004 0.0117 0.006" euler="0 0 5.4978" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+      <geom name="rim_w15" type="box" pos= "0.05174 -0.02143 0.006" size="0.004 0.0117 0.006" euler="0 0 5.8905" material="MatCoverDome" friction="1.0 0.05 0.001" density="120" solref="0.005 1" group="0" condim="4"/>
+
+      <!-- Stem — short brown cylinder on the dome's apex. -->
+      <geom name="stem" type="cylinder"
+            pos="0 0 0.105" size="0.010 0.015"
+            material="MatCoverKnob"
+            friction="1.0 0.05 0.001" density="160"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <!-- Knob (the gripper handle). -->
+      <geom name="knob" type="cylinder"
+            pos="0 0 0.134" size="0.014 0.014"
+            material="MatCoverKnob"
+            friction="1.0 0.05 0.001" density="160"
+            solref="0.005 1"
+            group="0" condim="4"/>
+
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0"      name="rim_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.090"  name="apex_site"/>
+      <site rgba="0 0 0 0" size="0.005" pos="0 0 0.148"  name="knob_top_site"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

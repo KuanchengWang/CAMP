@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Red cube hidden under one of the three covers in the UncoverBlock
+  task. 45 mm cube, vivid red, free joint so it stays put on the
+  table once placed. Sized so the policy can clearly see it the
+  moment a cover is lifted.
+
+  Body origin sits at the cube's bottom face centre.
+-->
+<mujoco model="block">
+  <asset>
+    <material name="MatBlockRed" rgba="0.92 0.16 0.16 1.0"
+              specular="0.40" shininess="0.50" reflectance="0.10"/>
+  </asset>
+  <worldbody>
+    <body>
+    <body name="object">
+      <geom name="cube" type="box"
+            pos="0 0 0.0225" size="0.0225 0.0225 0.0225"
+            material="MatBlockRed"
+            friction="1.0 0.05 0.001" density="800"
+            solref="0.005 1"
+            group="0" condim="4"/>
+      <site rgba="0 0 0 0" size="0.003" pos="0 0 0"      name="bottom_site"/>
+      <site rgba="0 0 0 0" size="0.003" pos="0 0 0.045"  name="top_site"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

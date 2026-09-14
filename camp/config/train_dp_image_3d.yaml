@@ -1,0 +1,164 @@
+defaults:
+  - _self_
+  - task: memory_manip_bench/uncover_blocks_image
+
+# Vanilla Diffusion Policy (hybrid image) for the 3D robosuite/robomimic tasks,
+# in the upstream robomimic-DP recipe (cf.
+# upstream diffusion_policy's train_diffusion_unet_hybrid_workspace.yaml):
+#   horizon 16, n_obs_steps 2, n_action_steps 8, DDPM(100), down_dims
+#   [512,1024,2048], EMA, AdamW + cosine LR, abs_action + rotation_6d -> 10-dim
+#   action. The task config (defaults: task: above) supplies shape_meta /
+#   dataset_path / dataset / env_runner — pick one of:
+#     memory_manip_bench/{uncover_blocks,swap_block,probe_insert,button_lightbulb,stack_lego,find_soda,open_door}_image
+#
+# Run:
+#   python train.py --config-name=train_dp_image_3d \
+#     task=memory_manip_bench/swap_block_image
+#   # quick smoke: task.dataset.max_demos=4 training.num_epochs=2 dataloader.num_workers=0 \
+#   #              dataloader.batch_size=8
+#
+# Image size: the task configs declare 96x96 (the hdf5's 256x256 frames are
+# resized in the dataset). For native resolution set task.image_shape=[3,256,256]
+# (or edit the task yaml) AND bump policy.crop_shape proportionally (e.g. [228,228]).
+
+name: train_dp_image_3d
+_target_: camp.workspace.train_dp_image_workspace.TrainDPImageWorkspace
+
+task_name: ${task.name}
+shape_meta: ${task.shape_meta}
+exp_name: "default"
+
+horizon: 8
+n_obs_steps: 1
+n_action_steps: 4
+n_latency_steps: 0
+dataset_obs_steps: ${n_obs_steps}
+past_action_visible: False
+keypoint_visible_rate: 1.0
+obs_as_global_cond: True
+
+# rollout mode passed through to MemoryManipImageRunner: "wandb" (log
+# rollout videos to W&B) or "local" (move them to <run_dir>/epoch_<e>_rollout/
+# and skip the upload). rollout_n_envs caps how many robosuite envs run in
+# parallel during eval (null -> n_train+n_test); lower it (or n_test in the
+# task yaml) if rollout OOMs.
+rollout_mode: "wandb"
+rollout_n_envs: null
+
+policy:
+  _target_: diffusion_policy.policy.diffusion_unet_hybrid_image_policy.DiffusionUnetHybridImagePolicy
+
+  shape_meta: ${shape_meta}
+
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
+    num_train_timesteps: 100
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: squaredcos_cap_v2
+    variance_type: fixed_small
+    clip_sample: True
+    prediction_type: epsilon
+
+  horizon: ${horizon}
+  n_action_steps: ${eval:'${n_action_steps}+${n_latency_steps}'}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 100
+  obs_as_global_cond: ${obs_as_global_cond}
+  crop_shape: [76, 76]            # random crop on the 96x96 frames; scale up for larger images
+  diffusion_step_embed_dim: 128
+  down_dims: [512, 1024, 2048]
+  kernel_size: 5
+  n_groups: 8
+  cond_predict_scale: True
+  obs_encoder_group_norm: True
+  eval_fixed_crop: True
+
+ema:
+  _target_: diffusion_policy.model.diffusion.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999
+
+dataloader:
+  batch_size: 64
+  num_workers: 8
+  shuffle: True
+  pin_memory: True
+  persistent_workers: False
+
+val_dataloader:
+  batch_size: 64
+  num_workers: 8
+  shuffle: False
+  pin_memory: True
+  persistent_workers: False
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.95, 0.999]
+  eps: 1.0e-8
+  weight_decay: 1.0e-6
+
+training:
+  device: "cuda:0"
+  seed: 42
+  debug: False
+  resume: True
+  lr_scheduler: cosine
+  lr_warmup_steps: 500
+  num_epochs: 3050
+  gradient_accumulate_every: 1
+  use_ema: True
+  rollout_every: 50
+  checkpoint_every: 50
+  val_every: 1
+  sample_every: 5
+  max_train_steps: null
+  max_val_steps: null
+  tqdm_interval_sec: 1.0
+
+logging:
+  project: camp
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}"]
+  id: null
+  group: null
+
+checkpoint:
+  # (1) Top-K-by-mean_score saver. Files: epoch=<E>-test_mean_score=<S>.ckpt.
+  # Driven by `training.checkpoint_every` (when topk is evaluated) and only
+  # writes on rollout epochs (when `test_mean_score` is in step_log). Set
+  # `topk.k: 0` to disable.
+  topk:
+    monitor_key: test_mean_score
+    mode: max
+    k: 5
+    format_str: 'epoch={epoch:04d}-test_mean_score={test_mean_score:.3f}.ckpt'
+  # latest.ckpt — refreshed every `training.checkpoint_every` epochs (resume).
+  save_last_ckpt: True
+  save_last_snapshot: False
+  # (2) Unconditional per-epoch saver. Writes epoch_<XXXX>.ckpt every N epochs,
+  # independent of rollout/metric — so you can take your own off-line rollouts
+  # on intermediate epochs without waiting for the training-time rollout
+  # cadence (rollout_every: 50). null/0 disables. WATCH DISK: each ckpt is
+  # ~1+ GB for this model; lower N at your own risk.
+  save_every_n_epochs: ${training.checkpoint_every}
+
+multi_run:
+  run_dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+  sweep:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+    subdir: ${hydra.job.num}

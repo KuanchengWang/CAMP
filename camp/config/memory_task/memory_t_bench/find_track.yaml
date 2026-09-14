@@ -1,0 +1,9 @@
+# Stage-1 memory pretraining source for the Memory-T-Bench task "find_track" (Find-Track).
+# Used by:  python train.py --config-name=pretrain_memory_image memory_task=memory_t_bench/find_track
+name: find_track
+description: "push the gray T block from the starting area to the target area on the opposite side; two of the three tracks are impassable"
+hf_repo_id: harrywang01/Memory-T-Bench
+hf_filename: find-track/data.zarr.zip
+zarr_path: null         # set to a local .zarr / .zarr.zip (e.g. self-collected demos) to skip the HF download
+hidden_size: 64
+past_chunk_H: 300

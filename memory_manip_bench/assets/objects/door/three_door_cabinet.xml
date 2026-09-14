@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Three-door cabinet asset for the OpenDoors task.
+
+  Three identical, properly-proportioned cabinet doors lined up in a
+  single wooden cabinet shell. Cabinet sits directly on the table; the
+  env rotates the cabinet -90 deg about Z so the door fronts face the
+  ROBOT (world -X direction).
+
+  Asset frame (BEFORE the env's -90-deg world Z rotation):
+      +X = along the row of doors
+      +Y = "back" of the cabinet (becomes world +X after rotation)
+      -Y = "front" of the cabinet (becomes world -X after rotation,
+            i.e. faces the robot)
+
+  Cabinet exterior (half-extents in m):
+      X: 0.340  -> total 68 cm wide
+      Y: 0.030  -> total  6 cm deep (frame only, no back wall)
+      Z: 0.350  -> total 70 cm tall
+
+  Layout along X (in asset frame). All 3 slots are exactly 21.6 cm wide
+  and each door panel is centered in its slot.
+      shell_left      x in [-0.340, -0.330]
+      slot 0          x in [-0.330, -0.114]
+      shell_divider_L x in [-0.114, -0.106]
+      slot 1          x in [-0.106,  0.106]
+      shell_divider_R x in [ 0.106,  0.114]
+      slot 2          x in [ 0.114,  0.330]
+      shell_right     x in [ 0.330,  0.340]
+  Each door:
+      width      = 0.20 m  (half = 0.100)
+      height     = 0.65 m  (half = 0.325)
+      thickness  = 0.016 m (half = 0.008)
+
+  Hinge axis: vertical (+Z). Hinge SITS at the left edge of each door
+  panel (so panel extends in +X from the hinge body), with an 8 mm
+  inward offset from the slot's left wall to keep the panel centered.
+
+  Handle: a horizontal bar protrudes from the panel's FRONT face (body
+  -Y direction) toward the robot, with a metal SPHERE attached directly
+  to the bar's free end (the sphere touches the bar tip — they form one
+  continuous handle). The bar is along world -X after rotation, so a
+  parallel-jaw gripper closing on world ±Y axis can grab the sphere
+  top-down without colliding with the bar.
+-->
+<mujoco model="three_door_cabinet">
+  <asset>
+    <texture file="../../textures/light-wood.png" type="cube" name="tex-doorwood"/>
+    <material name="MatDoorWood" reflectance="0.05" shininess="0.15" specular="0.2"
+              texrepeat="2 2" texture="tex-doorwood" texuniform="true"/>
+    <material name="MatDoorMetal" reflectance="0.6" shininess="0.7" specular="0.6"
+              rgba="0.78 0.78 0.82 1"/>
+  </asset>
+
+  <worldbody>
+    <body>
+    <body name="object">
+      <!-- Top + bottom rails (full XY footprint) -->
+      <geom name="shell_top"    type="box" material="MatDoorWood"
+            pos="0 0 0.345" size="0.340 0.030 0.005"
+            group="1"/>
+      <geom name="shell_bottom" type="box" material="MatDoorWood"
+            pos="0 0 -0.345" size="0.340 0.030 0.005"
+            group="1"/>
+      <!-- Vertical posts (height between top/bottom). All four posts
+           have the same thickness (10 mm) so the visible vertical bars
+           between doors look uniform. -->
+      <geom name="shell_left"      type="box" material="MatDoorWood"
+            pos="-0.335 0 0" size="0.005 0.030 0.340"
+            group="1"/>
+      <geom name="shell_right"     type="box" material="MatDoorWood"
+            pos="0.335 0 0"  size="0.005 0.030 0.340"
+            group="1"/>
+      <geom name="shell_divider_L" type="box" material="MatDoorWood"
+            pos="-0.110 0 0" size="0.004 0.030 0.340"
+            group="1"/>
+      <geom name="shell_divider_R" type="box" material="MatDoorWood"
+            pos="0.110 0 0"  size="0.004 0.030 0.340"
+            group="1"/>
+
+      <!-- ============================================================
+           DOORS — hinge inside each slot at the door's LEFT edge.
+           Door panel centered in slot:
+             Door 0 hinge at x = -0.322   (slot 0 ranges [-0.330, -0.114])
+             Door 1 hinge at x = -0.100   (slot 1 ranges [-0.106, +0.106])
+             Door 2 hinge at x = +0.122   (slot 2 ranges [+0.114, +0.330])
+           ============================================================ -->
+
+      <!-- DOOR 0 (LEFT) -->
+      <body name="door_0_link" pos="-0.322 -0.018 0">
+        <inertial pos="0.100 0 0" mass="1.0" diaginertia="0.012 0.012 0.0015"/>
+        <joint name="door_0_hinge" type="hinge" axis="0 0 1"
+               range="-1.658 1.658" damping="4.0" frictionloss="0.8" limited="true"/>
+        <geom name="door_0_panel" type="box" material="MatDoorWood"
+              pos="0.100 0 0" size="0.100 0.008 0.325"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="door_0_handle_bar" type="capsule" material="MatDoorMetal"
+              fromto="0.135 -0.008 0  0.135 -0.060 0"
+              size="0.008"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="door_0_handle_sphere" type="sphere" material="MatDoorMetal"
+              pos="0.135 -0.080 0" size="0.020"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <site name="door_0_handle_site" pos="0.135 -0.080 0" size="0.005" rgba="0 0 0 0"/>
+      </body>
+
+      <!-- DOOR 1 (MIDDLE) -->
+      <body name="door_1_link" pos="-0.100 -0.018 0">
+        <inertial pos="0.100 0 0" mass="1.0" diaginertia="0.012 0.012 0.0015"/>
+        <joint name="door_1_hinge" type="hinge" axis="0 0 1"
+               range="-1.658 1.658" damping="4.0" frictionloss="0.8" limited="true"/>
+        <geom name="door_1_panel" type="box" material="MatDoorWood"
+              pos="0.100 0 0" size="0.100 0.008 0.325"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="door_1_handle_bar" type="capsule" material="MatDoorMetal"
+              fromto="0.135 -0.008 0  0.135 -0.060 0"
+              size="0.008"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="door_1_handle_sphere" type="sphere" material="MatDoorMetal"
+              pos="0.135 -0.080 0" size="0.020"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <site name="door_1_handle_site" pos="0.135 -0.080 0" size="0.005" rgba="0 0 0 0"/>
+      </body>
+
+      <!-- DOOR 2 (RIGHT) -->
+      <body name="door_2_link" pos="0.122 -0.018 0">
+        <inertial pos="0.100 0 0" mass="1.0" diaginertia="0.012 0.012 0.0015"/>
+        <joint name="door_2_hinge" type="hinge" axis="0 0 1"
+               range="-1.658 1.658" damping="4.0" frictionloss="0.8" limited="true"/>
+        <geom name="door_2_panel" type="box" material="MatDoorWood"
+              pos="0.100 0 0" size="0.100 0.008 0.325"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="door_2_handle_bar" type="capsule" material="MatDoorMetal"
+              fromto="0.135 -0.008 0  0.135 -0.060 0"
+              size="0.008"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <geom name="door_2_handle_sphere" type="sphere" material="MatDoorMetal"
+              pos="0.135 -0.080 0" size="0.020"
+              group="1" density="200" friction="1.0 0.005 0.0001"/>
+        <site name="door_2_handle_site" pos="0.135 -0.080 0" size="0.005" rgba="0 0 0 0"/>
+      </body>
+
+      <site name="bottom_site" pos="0 0 -0.350" rgba="0 0 0 0" size="0.005"/>
+      <site name="top_site"    pos="0 0  0.350" rgba="0 0 0 0" size="0.005"/>
+      <site name="horizontal_radius_site" pos="0.340 0 0" rgba="0 0 0 0" size="0.005"/>
+    </body>
+    </body>
+  </worldbody>
+</mujoco>

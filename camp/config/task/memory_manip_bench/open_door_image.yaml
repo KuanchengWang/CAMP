@@ -1,0 +1,78 @@
+name: open_door_image
+
+# Vanilla Diffusion Policy on the Memory-Manip-Bench task "open_door" (OpenDoorsVision).
+# Data: a robomimic-style hdf5 rendered from teleop demos (memory_manip_bench/README.md).
+# The policy predicts the absolute end-effector action [goal_pos(3), rot6d(6),
+# gripper(1)]; the env wrapper decodes it to the 7-dim [goal_pos(3),
+# axis_angle(3), gripper(1)] command robosuite expects.
+#
+# Pair with:  python train.py --config-name=train_dp_image_3d task=memory_manip_bench/open_door_image
+
+task_name: open_door
+env_name: OpenDoorsVision
+dataset_path: data/image_opendoors.hdf5
+abs_action: true
+rotation_rep: rotation_6d        # rotation_6d (10-dim) | quaternion (8-dim) | none (4-dim: pos + gripper)
+default_orientation_axisangle: [3.14159265, 0.0, 0.0]   # injected at rollout when rotation_rep == none
+
+image_shape: &image_shape [3, 96, 96]
+shape_meta: &shape_meta
+  obs:
+    doorview_image:
+      shape: *image_shape
+      type: rgb
+    robot0_eye_in_hand_image:
+      shape: *image_shape
+      type: rgb
+    robot0_eef_pos:
+      shape: [3]
+      type: low_dim
+    robot0_eef_quat:
+      shape: [4]
+      type: low_dim
+    robot0_gripper_qpos:
+      shape: [2]
+      type: low_dim
+  action:
+    shape: [10]   # keep in sync with rotation_rep: {rotation_6d: 10, quaternion: 8, none: 4}
+
+env_runner:
+  # Builds the env from the hdf5's stored env_args so rollouts match the demos.
+  _target_: camp.env_runner.memory_manip_image_runner.MemoryManipImageRunner
+  env_name: ${task.env_name}
+  dataset_path: ${task.dataset_path}
+  shape_meta: *shape_meta
+  n_train: 4
+  n_train_vis: 2
+  train_start_seed: 0
+  n_test: 20
+  n_test_vis: 4
+  test_start_seed: 100000
+  max_steps: 2000
+  n_obs_steps: ${n_obs_steps}
+  n_action_steps: ${n_action_steps}
+  render_obs_key: doorview_image
+  abs_action: ${task.abs_action}
+  rotation_rep: ${task.rotation_rep}
+  default_orientation_axisangle: ${task.default_orientation_axisangle}
+  fps: 10
+  past_action: ${past_action_visible}
+  n_envs: ${oc.select:rollout_n_envs,null}
+  rollout_mode: ${oc.select:rollout_mode,wandb}
+
+dataset:
+  _target_: camp.dataset.memory_manip_image_dataset.MemoryManipImageDataset
+  shape_meta: *shape_meta
+  dataset_path: ${task.dataset_path}
+  horizon: ${horizon}
+  pad_before: ${eval:'${n_obs_steps}-1+${n_latency_steps}'}
+  pad_after: ${eval:'${n_action_steps}-1'}
+  n_obs_steps: ${dataset_obs_steps}
+  abs_action: ${task.abs_action}
+  rotation_rep: ${task.rotation_rep}
+  action_key: actions_abs
+  use_legacy_normalizer: false
+  use_cache: true                  # caches a resized replay buffer next to the hdf5
+  max_demos: null                  # small int for a quick debug run (disables the cache)
+  seed: 42
+  val_ratio: 0.05
