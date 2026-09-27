@@ -1,0 +1,21 @@
+# Stage-1 memory pretraining source for the RMBench task "press_button".
+# Used by:  python train.py --config-name=pretrain_memory_rmbench memory_task=rmbench/press_button
+name: press_button
+env_name: press_button
+hdf5_path: data/rmbench/converted/press_button.hdf5
+
+# Observation subset the memory module sees: the head camera + the 14-D joint state.
+shape_meta:
+  obs:
+    head_camera_image:
+      shape: [3, 96, 128]
+      type: rgb
+    joint_pos:
+      shape: [14]
+      type: low_dim
+  action:
+    shape: [14]         # left arm (6), left gripper, right arm (6), right gripper — all continuous
+
+hidden_size: 128
+action_step_subsample: 4
+past_chunk_H: 180         # >= longest demo / action_step_subsample (demos: 283-629 steps, median 528)

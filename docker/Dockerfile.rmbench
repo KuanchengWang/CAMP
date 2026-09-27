@@ -1,0 +1,41 @@
+# CAMP + RoboTwin/RMBench simulator (SAPIEN 3, mplib, CuRobo) for closed-loop evaluation.
+# Build:  docker build -f docker/Dockerfile.rmbench -t camp-rmbench:latest .
+FROM camp:latest
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    NVIDIA_DRIVER_CAPABILITIES=all \
+    TORCH_CUDA_ARCH_LIST="8.6" \
+    CUDA_HOME=/usr/local/cuda
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libvulkan1 vulkan-tools libgl1 libglib2.0-0 libsm6 libxrender1 libxext6 libx11-6 libgomp1 git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Vulkan / EGL ICDs for the NVIDIA driver libraries that the container toolkit mounts at run time
+RUN mkdir -p /usr/share/vulkan/icd.d /usr/share/glvnd/egl_vendor.d \
+ && printf '{"file_format_version":"1.0.0","ICD":{"library_path":"libGLX_nvidia.so.0","api_version":"1.3.0"}}\n' > /usr/share/vulkan/icd.d/nvidia_icd.json \
+ && printf '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}\n' > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
+# Simulator stack (RMBench script/requirements.txt, minus the torch pin: keep CAMP's torch 2.8)
+RUN pip install --no-cache-dir \
+        sapien==3.0.0b1 mplib==0.2.1 transforms3d==0.4.2 trimesh==4.4.3 open3d==0.18.0 \
+        gymnasium==0.29.1 "pyglet<2" termcolor moviepy
+
+# RMBench's two source patches (script/_install.sh)
+RUN SAPIEN=$(python -c "import sapien, os; print(os.path.dirname(sapien.__file__))") \
+ && sed -i -E 's/("r")(\))( as)/\1, encoding="utf-8") as/g' $SAPIEN/wrapper/urdf_loader.py \
+ && MPLIB=$(python -c "import mplib, os; print(os.path.dirname(mplib.__file__))") \
+ && sed -i -E 's/(if np.linalg.norm\(delta_twist\) < 1e-4 )(or collide )(or not within_joint_limit:)/\1\3/g' $MPLIB/planner.py
+
+# CuRobo v0.7.8 (the scripted expert's motion planner; needed for the expert seed check)
+RUN git clone --branch v0.7.8 --depth 1 https://github.com/NVlabs/curobo.git /opt/curobo \
+ && cd /opt/curobo && pip install --no-cache-dir -e . --no-build-isolation \
+ && pip install --no-cache-dir warp-lang==1.12.0
+
+# keep CAMP's numerical stack exactly as in camp:latest
+RUN python - <<'PY'
+import numpy, torch, sapien, mplib
+print("numpy", numpy.__version__, "torch", torch.__version__, "sapien", sapien.__version__, "mplib", mplib.__version__)
+assert numpy.__version__.startswith("1.26"), numpy.__version__
+assert torch.__version__.startswith("2.8"), torch.__version__
+PY

@@ -63,3 +63,7 @@ Pillow
 
 # tests
 pytest
+
+# RMBench (RoboTwin 2.0) visualisation: URDF forward kinematics to project joint-space
+# action reconstructions into the head camera
+pytorch_kinematics>=0.7

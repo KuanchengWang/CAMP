@@ -1,0 +1,12 @@
+# RMBench deploy config for CAMP (same fields as policy/DP/deploy_policy.yml)
+policy_name: CAMP
+task_name: null
+task_config: null          # demo_clean
+ckpt_setting: null         # e.g. epoch_0600
+seed: null                 # 0 -> evaluation seeds start at 100000 (RMBench convention)
+instruction_type: unseen   # CAMP is not language-conditioned; kept for interface parity
+
+# CAMP specific
+ckpt_root: /workspace/data/rmbench_stage2          # <ckpt_root>/<task_name>/checkpoints/<ckpt_setting>.ckpt
+stage1_root: /workspace/data/rmbench_runs          # <stage1_root>/<task_name>/best_model.pt
+device: cuda:0

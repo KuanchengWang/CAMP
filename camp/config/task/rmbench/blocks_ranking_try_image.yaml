@@ -1,0 +1,49 @@
+name: blocks_ranking_try_image
+
+# Vanilla Diffusion Policy on the RMBench task "blocks_ranking_try" (head camera + 14-D joint state,
+# 14-D absolute joint-target action). Data: data/rmbench/converted/blocks_ranking_try.hdf5 from
+# scripts/rmbench/convert_rmbench.py.
+#
+# Pair with:  python train.py --config-name=train_dp_rmbench task=rmbench/blocks_ranking_try_image
+
+task_name: blocks_ranking_try
+env_name: blocks_ranking_try
+dataset_path: data/rmbench/converted/blocks_ranking_try.hdf5
+abs_action: false                # joint targets are used as recorded (no pose conversion)
+rotation_rep: none
+action_step_subsample: 4
+
+image_shape: &image_shape [3, 240, 320]      # native RMBench head camera (the memory sees a 96x128 copy)
+shape_meta: &shape_meta
+  obs:
+    head_camera_image:
+      shape: *image_shape
+      type: rgb
+    joint_pos:
+      shape: [14]
+      type: low_dim
+  action:
+    shape: [14]         # absolute joint targets: left arm (6), left gripper, right arm (6), right gripper
+
+env_runner:
+  # RoboTwin is not part of the training image: no rollouts during training
+  # (training.rollout_every = 0); evaluate checkpoints with scripts/rmbench/ afterwards.
+  _target_: camp.env_runner.noop_runner.NoopRunner
+  max_steps: 3500
+
+dataset:
+  _target_: camp.dataset.memory_manip_image_dataset.MemoryManipImageDataset
+  shape_meta: *shape_meta
+  dataset_path: ${task.dataset_path}
+  horizon: ${horizon}
+  pad_before: ${eval:'${n_obs_steps}-1+${n_latency_steps}'}
+  pad_after: ${eval:'${n_action_steps}-1'}
+  n_obs_steps: ${dataset_obs_steps}
+  abs_action: ${task.abs_action}
+  rotation_rep: ${task.rotation_rep}
+  action_key: actions
+  use_legacy_normalizer: false
+  use_cache: true
+  max_demos: null
+  seed: 42
+  val_ratio: 0.0                   # all demos train (no validation split)

@@ -206,3 +206,34 @@ def ensure_stage1_checkpoint(cfg, payload, out_dir):
     print(f"[rollout] Stage-1 checkpoint {path!r} not found; rebuilt the memory module from the "
           f"Stage-2 weights -> {new_path} (args: {stage1['args']})")
     return new_path
+
+
+def release_host_memory() -> None:
+    """Return freed heap pages to the OS (glibc keeps them otherwise)."""
+    import ctypes
+    import gc
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:  # non-glibc platform: nothing to do
+        pass
+
+
+class LeanCheckpointMixin:
+    """Checkpoint saving that does not grow host RSS.
+
+    ``BaseWorkspace.save_checkpoint(use_thread=True)`` (the default) copies the
+    whole payload to CPU and serialises it in a *new thread*. glibc gives each
+    new thread its own malloc arena, and the ~4.5 GB of freed CPU buffers stayed
+    resident in that arena after every save (+4 GB host RSS per checkpoint, which
+    OOM-killed long runs). Saving synchronously in the main thread and trimming
+    the heap afterwards keeps the process at its steady-state size. A save costs
+    a few seconds every ``checkpoint_every`` epochs, which is negligible.
+    """
+
+    def save_checkpoint(self, path=None, tag="latest", exclude_keys=None,
+                        include_keys=None, use_thread=False):
+        out = super().save_checkpoint(path=path, tag=tag, exclude_keys=exclude_keys,
+                                      include_keys=include_keys, use_thread=False)
+        release_host_memory()
+        return out

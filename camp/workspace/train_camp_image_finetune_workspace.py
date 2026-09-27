@@ -47,7 +47,7 @@ from camp.policy.camp_image_finetune_policy import (
 )
 from diffusion_policy.dataset.base_dataset import BaseImageDataset
 from diffusion_policy.env_runner.base_image_runner import BaseImageRunner
-from camp.common.checkpoint_util import TopKCheckpointManager
+from camp.common.checkpoint_util import TopKCheckpointManager, LeanCheckpointMixin
 from diffusion_policy.common.json_logger import JsonLogger
 from diffusion_policy.common.pytorch_util import dict_apply, optimizer_to
 from diffusion_policy.model.diffusion.ema_model import EMAModel
@@ -56,7 +56,7 @@ from diffusion_policy.model.common.lr_scheduler import get_scheduler
 OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 
-class TrainCAMPImageFinetuneWorkspace(BaseWorkspace):
+class TrainCAMPImageFinetuneWorkspace(LeanCheckpointMixin, BaseWorkspace):
     """
     Workspace for vision-based Diffusion Policy with a **finetunable**
     pretrained CAMPMemoryImage.
@@ -348,6 +348,10 @@ class TrainCAMPImageFinetuneWorkspace(BaseWorkspace):
                 self.ema_model.set_lstm_normalizer(lstm_norm)
 
         # ---- LR scheduler ----------------------------------------------
+        # A run resumed from an evaluation checkpoint (scripts/rmbench/make_resume_ckpt.py) has a fresh
+        # optimizer; LambdaLR with last_epoch >= 0 then needs 'initial_lr' in every param group.
+        for group in self.optimizer.param_groups:
+            group.setdefault("initial_lr", group["lr"])
         lr_scheduler = get_scheduler(
             cfg.training.lr_scheduler,
             optimizer=self.optimizer,
@@ -362,6 +366,11 @@ class TrainCAMPImageFinetuneWorkspace(BaseWorkspace):
         ema: EMAModel = None
         if cfg.training.use_ema:
             ema = hydra.utils.instantiate(cfg.ema, model=self.ema_model)
+            if self.global_step > 0 and hasattr(ema, "optimization_step"):
+                # resume: keep the EMA decay at its converged value instead of
+                # re-running the decay warm-up (which would drag the EMA to the
+                # online weights for the first ~1k steps after every resume)
+                ema.optimization_step = self.global_step
 
         # ---- Cadence helpers ------------------------------------------
         # Any of rollout_every / val_every / sample_every set to None or
@@ -424,7 +433,9 @@ class TrainCAMPImageFinetuneWorkspace(BaseWorkspace):
         # ---- Training loop ---------------------------------------------
         log_path = os.path.join(self.output_dir, "logs.json.txt")
         with JsonLogger(log_path) as json_logger:
-            for local_epoch_idx in range(cfg.training.num_epochs):
+            # Runs until `num_epochs` *completed* epochs (self.epoch is restored on
+            # resume), so relaunching with a larger num_epochs extends a run.
+            while self.epoch < cfg.training.num_epochs:
                 step_log = dict()
 
                 # ======== Warm-up, then joint finetuning ===============
@@ -606,40 +617,48 @@ class TrainCAMPImageFinetuneWorkspace(BaseWorkspace):
                         step_log["train_action_mse_error"] = mse.item()
                         del obs_dict, gt_action, result, pred_action, mse
 
-                # ---------------- Checkpoint ----------------
-                # Two independent cadences (see the vanilla DP workspace
-                # docstring for details):
-                #   (a) cfg.training.checkpoint_every   — refresh latest.ckpt +
-                #       evaluate top-K-by-`monitor_key` (e.g. test_mean_score).
-                #       Top-K candidates only arrive on rollout epochs.
-                #   (b) cfg.checkpoint.save_every_n_epochs — write an
-                #       unconditional ``epoch_<XXXX>.ckpt`` every N epochs,
-                #       independent of rollout/metric. null/0 disables.
-                if (self.epoch % cfg.training.checkpoint_every) == 0:
-                    if cfg.checkpoint.save_last_ckpt:
-                        self.save_checkpoint()        # latest.ckpt
-                    if cfg.checkpoint.save_last_snapshot:
-                        self.save_snapshot()
-
-                    metric_dict = {k.replace("/", "_"): v
-                                   for k, v in step_log.items()}
-                    topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
-                    if topk_ckpt_path is not None:
-                        self.save_checkpoint(path=topk_ckpt_path)
-
-                save_every_n = OmegaConf.select(
-                    cfg, "checkpoint.save_every_n_epochs", default=None)
-                if save_every_n is not None and int(save_every_n) > 0:
-                    if (self.epoch % int(save_every_n)) == 0:
-                        self.save_checkpoint(tag=f'epoch_{self.epoch:04d}')
-
                 # ======== End of epoch ==================================
                 policy.train()
-
                 wandb_run.log(step_log, step=self.global_step)
                 json_logger.log(step_log)
                 self.global_step += 1
+                # self.epoch now counts *completed* epochs. It is pickled into every
+                # checkpoint, so a resumed run continues at exactly this epoch (no
+                # repeated epoch), and the `while self.epoch < num_epochs` loop lets a
+                # finished run be extended by relaunching with a larger training.num_epochs.
                 self.epoch += 1
+
+                # ---------------- Checkpoint ----------------
+                # (a) cfg.training.checkpoint_every — refresh latest.ckpt (full resume
+                #     state: model, EMA, optimizer, epoch, global_step) and evaluate the
+                #     top-K-by-`monitor_key` manager.
+                # (b) cfg.checkpoint.save_every_n_epochs — evaluation-only
+                #     epoch_<XXXX>.ckpt (EMA policy + cfg, no optimizer / online model)
+                #     every N completed epochs: epoch_0100 ... epoch_<num_epochs>, never
+                #     at epoch 0. latest.ckpt is refreshed alongside it, and always on
+                #     the final epoch, so resume / extension starts from the last state.
+                saved_latest = False
+                if (self.epoch % cfg.training.checkpoint_every) == 0:
+                    if cfg.checkpoint.save_last_ckpt:
+                        self.save_checkpoint()           # latest.ckpt
+                        saved_latest = True
+                    if cfg.checkpoint.save_last_snapshot:
+                        self.save_snapshot()
+
+                    metric_dict = {k.replace('/', '_'): v for k, v in step_log.items()}
+                    topk_ckpt_path = topk_manager.get_ckpt_path(metric_dict)
+                    if topk_ckpt_path is not None:
+                        self.save_checkpoint(path=topk_ckpt_path, exclude_keys=("optimizer",))  # evaluation ckpt: no optimizer state
+
+                save_every_n = OmegaConf.select(
+                    cfg, "checkpoint.save_every_n_epochs", default=None)
+                eval_ckpt_due = (save_every_n is not None and int(save_every_n) > 0
+                                 and self.epoch % int(save_every_n) == 0)
+                if eval_ckpt_due:
+                    self.save_checkpoint(tag=f'epoch_{self.epoch:04d}', exclude_keys=("optimizer", "model"))
+                last_epoch = self.epoch >= cfg.training.num_epochs
+                if (eval_ckpt_due or last_epoch) and cfg.checkpoint.save_last_ckpt and not saved_latest:
+                    self.save_checkpoint()               # latest.ckpt in step with the eval checkpoint / final state
 
 
 @hydra.main(

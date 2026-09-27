@@ -38,7 +38,7 @@ collate fn (it pads the variable-length episode tensors).
 """
 
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -147,7 +147,16 @@ class MemoryManipCAMPFinetuneDataset(MemoryManipImageDataset, BaseImageDataset):
         seed: int = 42,
         val_ratio: float = 0.0,
         device: str = "cuda:0",
+        dp_pos_slice: Tuple[int, int] = (0, 3),
+        dp_gripper_index: Optional[int] = -1,
     ):
+        # Same knobs as CAMPImage3DFinetunePolicy: when the memory was pretrained
+        # with rot_repr='none', its continuous channel is DP action[dp_pos_slice]
+        # (first pos_dim columns) and its gripper channel is DP action[dp_gripper_index]
+        # (None -> synthetic zero / no gripper). Lets a memory trained on e.g. the full
+        # 14-D RMBench joint vector pair with a DP that predicts that same vector.
+        self.dp_pos_slice = (int(dp_pos_slice[0]), int(dp_pos_slice[1]))
+        self.dp_gripper_index = None if dp_gripper_index is None else int(dp_gripper_index)
         # ---- 1. DP-side: build the replay buffer + sampler --------------
         # (MemoryManipImageDataset handles use_cache, the abs+rot6d action
         # conversion, the 256->H resize, etc.)
@@ -182,7 +191,10 @@ class MemoryManipCAMPFinetuneDataset(MemoryManipImageDataset, BaseImageDataset):
         self.lstm_hidden_size = int(ckpt_args.get("hidden_size", 256))
         self.action_step_subsample = int(ckpt_args.get("action_step_subsample", 1))
         self.lstm_shape_meta = ckpt["shape_meta"]
-        self.lstm_action_dim = rot_repr_action_dim(self.lstm_rot_repr, self.lstm_gripper_dim)
+        self.lstm_pos_dim = int(ckpt_args.get("pos_dim", 3))
+        self.lstm_action_dim = (self.lstm_pos_dim
+                                + (rot_repr_action_dim(self.lstm_rot_repr, 0) - 3)
+                                + self.lstm_gripper_dim)
 
         # Resolve DP-side rot_repr from action_dim (single-arm pomdp:
         # 4 -> 'none', 8 -> 'quat', 10 -> 'rot6d'). Supported pairings:
@@ -192,16 +204,22 @@ class MemoryManipCAMPFinetuneDataset(MemoryManipImageDataset, BaseImageDataset):
         _DP_ROT_REPR_BY_DIM = {4: "none", 8: "quat", 10: "rot6d"}
         dp_action_dim = int(shape_meta["action"]["shape"][0])
         dp_rot_repr = _DP_ROT_REPR_BY_DIM.get(dp_action_dim)
-        if dp_rot_repr is None:
+        if dp_rot_repr is None and self.lstm_rot_repr != "none":
             raise ValueError(
                 f"DP action_dim={dp_action_dim} doesn't correspond to a known "
-                f"single-arm rot_repr (valid: {sorted(_DP_ROT_REPR_BY_DIM)}).")
+                f"single-arm rot_repr (valid: {sorted(_DP_ROT_REPR_BY_DIM)}); only a "
+                f"memory pretrained with rot_repr='none' can pair with it.")
+        if self.lstm_rot_repr == "none":
+            pos_width = self.dp_pos_slice[1] - self.dp_pos_slice[0]
+            if not (0 <= self.dp_pos_slice[0] and self.dp_pos_slice[1] <= dp_action_dim and pos_width >= self.lstm_pos_dim):
+                raise ValueError(f"dp_pos_slice={self.dp_pos_slice} must lie inside the DP action "
+                                 f"(dim {dp_action_dim}) and cover >= pos_dim={self.lstm_pos_dim} columns")
         if dp_rot_repr != self.lstm_rot_repr and self.lstm_rot_repr != "none":
             raise ValueError(
                 f"Unsupported DP/LSTM rot_repr pairing: DP={dp_rot_repr!r} "
                 f"(action_dim={dp_action_dim}) vs LSTM={self.lstm_rot_repr!r}. "
                 f"Only equal rot_repr or LSTM='none' is implemented.")
-        if self.lstm_gripper_dim != 1 and dp_rot_repr != self.lstm_rot_repr:
+        if self.lstm_gripper_dim != 1 and dp_rot_repr != self.lstm_rot_repr and self.lstm_rot_repr != "none":
             raise ValueError(
                 f"DP/LSTM rot_repr conversion assumes single-dim gripper "
                 f"(lstm_gripper_dim=1), got {self.lstm_gripper_dim}.")
@@ -285,11 +303,21 @@ class MemoryManipCAMPFinetuneDataset(MemoryManipImageDataset, BaseImageDataset):
           * 'rot6d' : [pos(3), rot6d(6), grip(1)]   width 10
         """
         a = action_dp.astype(np.float32, copy=True)
-        if self.dp_rot_repr == self.lstm_rot_repr:
+        if self.dp_rot_repr == self.lstm_rot_repr and self.lstm_pos_dim == 3 and self.lstm_gripper_dim == 1:
             return a
-        # lstm == 'none': drop rotation block, keep [pos(3), grip(lstm_gripper_dim)].
-        return np.concatenate(
-            [a[..., :3], a[..., -self.lstm_gripper_dim:]], axis=-1)
+        # lstm == 'none': [DP[dp_pos_slice][:pos_dim], gripper(lstm_gripper_dim)] — mirrors
+        # CAMPImage3DFinetunePolicy._dp_action_to_lstm_action.
+        s0 = self.dp_pos_slice[0]
+        pos = a[..., s0:s0 + self.lstm_pos_dim]
+        if self.lstm_gripper_dim == 0:
+            return np.ascontiguousarray(pos)
+        if self.dp_gripper_index is None:
+            grip = np.zeros((*a.shape[:-1], self.lstm_gripper_dim), dtype=np.float32)
+        else:
+            grip = np.repeat(a[..., self.dp_gripper_index:self.dp_gripper_index + 1]
+                             if self.dp_gripper_index >= 0 else a[..., self.dp_gripper_index:][..., :1],
+                             self.lstm_gripper_dim, axis=-1)
+        return np.concatenate([pos, grip], axis=-1)
 
     @staticmethod
     def _normalize_seq(normalizer, x: torch.Tensor, key: str, dev) -> torch.Tensor:
@@ -317,6 +345,10 @@ class MemoryManipCAMPFinetuneDataset(MemoryManipImageDataset, BaseImageDataset):
             for k in lstm_rgb:
                 rgb = np.asarray(ep[k])
                 rgb = rgb[s - 1::s] if s > 1 else rgb               # (T', H, W, C) uint8
+                Hm, Wm = self.lstm_shape_meta["obs"][k]["shape"][1:3]
+                if rgb.shape[1:3] != (Hm, Wm):                      # DP may use a larger frame than the memory
+                    import cv2
+                    rgb = np.stack([cv2.resize(f, (Wm, Hm), interpolation=cv2.INTER_AREA) for f in rgb])
                 rgb = np.moveaxis(rgb, -1, 1).astype(np.float32) / 255.0
                 lstm_obs[k] = torch.from_numpy(rgb).unsqueeze(0).to(dev)  # (1, T', C, H, W)
             for k in lstm_low:

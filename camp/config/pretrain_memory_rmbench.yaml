@@ -1,0 +1,128 @@
+defaults:
+  - _self_
+  - memory_task: rmbench/battery_try
+
+# Stage 1 of CAMP on an RMBench (RoboTwin 2.0) task: pretrain the memory module on
+# the hdf5 written by scripts/rmbench/convert_rmbench.py (head camera + 14-D joint
+# vector). Every action dimension is a continuous joint target reconstructed by the
+# DCT past head (pos_dim = 14, no separate gripper channel).
+#
+#   python train.py --config-name=pretrain_memory_rmbench memory_task=rmbench/battery_try
+#
+# `action_step_subsample` must equal the value used by the Stage-2 config that
+# consumes this checkpoint.
+
+name: pretrain_memory_rmbench_${memory_task.name}
+_target_: camp.workspace.pretrain_memory_image_3d_workspace.PretrainMemoryImage3DWorkspace
+
+memory_pretrain:
+  # ---- data ----
+  hdf5_path: ${memory_task.hdf5_path}
+  dataset_class: camp.dataset.rmbench_memory_pretrain_dataset.RMBenchMemoryPretrainDataset
+  abs_action_key: actions_abs
+  pos_dim: 14                 # the whole joint vector is the continuous channel
+  val_ratio: 0.10
+  seed: 42
+  max_train_episodes: null
+  action_step_subsample: ${memory_task.action_step_subsample}
+  rot_repr: none
+  gripper_dim: 0
+  shape_meta: ${memory_task.shape_meta}
+
+  # ---- visual encoder ----
+  crop_shape: [84, 112]       # random crop of the 96x128 head-camera frame (4:3)
+  obs_encoder_group_norm: true
+  eval_fixed_crop: true
+  freeze_encoder: false
+  num_kp: 32
+
+  # ---- memory module ----
+  hidden_size: ${memory_task.hidden_size}
+  num_layers: 2
+  dropout: 0.1
+
+  # ---- future action head (off) ----
+  use_future_head: false
+  chunk_H: 16
+  future_abstraction: raw
+  future_n_bases: 32
+  num_future_modes: 1
+  future_mode_cls_weight: 0.1
+  future_entropy_weight: 0.01
+  future_dct_freq_decay: 0.0
+
+  # ---- past action head (continuous dims: position [+ orientation]) ----
+  past_chunk_H: ${memory_task.past_chunk_H}
+  past_abstraction: dct
+  past_n_bases: 32
+  past_dct_freq_decay: 0.0
+  past_temporal_weight: uniform
+  past_temporal_alpha: 1.0
+  past_consistency_weight: 1.0
+  past_consistency_n_steps: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+
+  # ---- past gripper head (optional; the gripper is still fed as input) ----
+  use_gripper_past_head: false
+  gripper_past_abstraction: raw
+  gripper_past_loss_type: bce
+  gripper_past_n_bases: 32
+  gripper_past_dct_freq_decay: 0.0
+  gripper_past_temporal_weight: uniform
+  gripper_past_temporal_alpha: 1.0
+  gripper_past_consistency_weight: 1.0
+  gripper_past_consistency_n_steps: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+
+  # ---- optional VQ bottleneck ----
+  use_vq: false
+  vq_n_codes: 512
+  vq_commitment_weight: 0.25
+
+  # ---- losses ----
+  future_loss_weight: 1.0
+  past_loss_weight: 1.0
+  gripper_past_loss_weight: 1.0
+  l1_on_hidden_state: true
+  l1_weight: 0.01
+
+  # ---- input action augmentation (continuous dims only) ----
+  action_noise_scale: 0.1
+  action_dropout_prob: 0.05
+  action_noise_warmup: 50
+
+  # ---- optimisation ----
+  batch_size: 8
+  num_epochs: 900
+  lr: 0.0001
+  weight_decay: 0.0001
+  device: cuda
+  num_workers: 4
+
+  # ---- checkpointing / resume ----
+  output_dir: null            # null -> the hydra run dir below
+  resume: true                # pick up <output_dir>/latest.pt if present
+  resume_path: null
+  save_every_epochs: 100
+
+  # ---- periodic qualitative visualisation (replays in the sim) ----
+  viz_every_n_epochs: 0
+  viz_num_episodes: 2
+  viz_cameras: ['agentview', 'frontview', 'sideview', 'birdview']
+  viz_image_size: 256
+  viz_use_robosuite: false
+
+  # ---- logging ----
+  log_mode: local             # wandb | local (TensorBoard only) | disabled
+  log_per_step: true
+  use_wandb: false
+  wandb_project: camp_memory_pretrain
+  wandb_entity: null
+  wandb_run_name: null
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}
+  sweep:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}
+    subdir: ${hydra.job.num}

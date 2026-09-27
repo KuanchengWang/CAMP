@@ -17,6 +17,8 @@ OmegaConf.register_new_resolver("eval", eval, replace=True)
 
 MEMORY_T = ["multi_goals", "swap_direct", "swap_shuffle", "find_track"]
 MANIP = ["uncover_blocks", "swap_block", "probe_insert", "button_lightbulb", "stack_lego", "find_soda", "open_door"]
+RMBENCH = ["observe_and_pickup", "put_back_block", "rearrange_blocks", "swap_blocks", "swap_T",
+           "battery_try", "blocks_ranking_try", "cover_blocks", "press_button"]
 
 STAGE2 = {
     "train_dp_image": [f"memory_t_bench/{t}_image" for t in MEMORY_T],
@@ -24,10 +26,13 @@ STAGE2 = {
     "train_camp_image_frozen": [f"memory_t_bench/{t}_image_camp_frozen" for t in MEMORY_T],
     "train_camp_image_finetune": [f"memory_t_bench/{t}_image_camp_finetune" for t in MEMORY_T],
     "train_camp_image_3d_finetune": [f"memory_manip_bench/{t}_image_camp_finetune" for t in MANIP],
+    "train_dp_rmbench": [f"rmbench/{t}_image" for t in RMBENCH],
+    "train_camp_rmbench_finetune": [f"rmbench/{t}_image_camp_finetune" for t in RMBENCH],
 }
 STAGE1 = {
     "pretrain_memory_image": [f"memory_t_bench/{t}" for t in MEMORY_T],
     "pretrain_memory_image_3d": [f"memory_manip_bench/{t}" for t in MANIP],
+    "pretrain_memory_rmbench": [f"rmbench/{t}" for t in RMBENCH],
 }
 
 

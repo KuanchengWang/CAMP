@@ -555,7 +555,7 @@ def run_memory_pretrain_image_3d(args: argparse.Namespace):
         # This codebase pins torch 1.12, where torch.load already loads
         # arbitrary pickle by default. Our own checkpoint files only contain
         # tensors + numpy/python RNG states + a dict of primitive `args`.
-        resume_ckpt = torch.load(resume_ckpt_path, map_location=device)
+        resume_ckpt = torch.load(resume_ckpt_path, map_location=device, weights_only=False)
         print(f"\n[resume] found checkpoint: {resume_ckpt_path} "
               f"(epoch={resume_ckpt.get('epoch')}, "
               f"best_val={resume_ckpt.get('best_val', resume_ckpt.get('val_loss', float('nan'))):.5f})")

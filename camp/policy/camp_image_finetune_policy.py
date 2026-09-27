@@ -71,14 +71,21 @@ class VectorQuantizer(nn.Module):
         num_embeddings: int,
         embedding_dim: int,
         commitment_weight: float = 0.25,
+        init_scale: Optional[float] = None,
     ) -> None:
+        """``init_scale``: half-width of the uniform codebook initialisation. The legacy default
+        (``1 / num_embeddings``, ~0.004 for 256 codes) puts every code next to the origin; LSTM hidden
+        states have an rms of ~0.5 per dimension, so all of them are nearest to the *same* code, only
+        that code receives codebook updates and the codebook collapses to a single entry (observed on
+        RMBench: 1 distinct code over 50 demonstrations). Initialising at the scale of the hidden
+        states (e.g. 0.5) spreads the assignments over many codes."""
         super().__init__()
         self.num_embeddings = num_embeddings
         self.embedding_dim = embedding_dim
         self.commitment_weight = commitment_weight
         self.embedding = nn.Embedding(num_embeddings, embedding_dim)
-        nn.init.uniform_(self.embedding.weight,
-                         -1.0 / num_embeddings, 1.0 / num_embeddings)
+        half_width = (1.0 / num_embeddings) if init_scale is None else float(init_scale)
+        nn.init.uniform_(self.embedding.weight, -half_width, half_width)
 
     def forward(
         self, z: torch.Tensor

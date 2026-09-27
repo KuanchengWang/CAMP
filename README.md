@@ -10,6 +10,10 @@
   <a href="https://huggingface.co/datasets/harrywang01/Memory-T-Bench"><img alt="Memory-T-Bench" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Memory--T--Bench-ffbf00"></a>
   &nbsp;
   <a href="https://huggingface.co/datasets/harrywang01/Memory-Manip-Bench"><img alt="Memory-Manip-Bench" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Memory--Manip--Bench-ffbf00"></a>
+  &nbsp;
+  <a href="https://huggingface.co/datasets/TianxingChen/RMBench"><img alt="RMBench dataset" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-RMBench%20dataset-ffbf00"></a>
+  &nbsp;
+  <a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints"><img alt="CAMP RMBench checkpoints" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-CAMP--RMBench%20checkpoints-ffbf00"></a>
 </p>
 
 <p align="center"><img src="media/teaser.png" width="100%"></p>
@@ -21,6 +25,9 @@ conditioned on that state. The memory lets the policy track task progress and le
 failed attempts, which a memoryless policy cannot do when the current observation does not determine
 the next action. This repository contains the method and the two benchmarks of the paper, **Memory-T-Bench** (2D, Push-T based) and **Memory-Manip-Bench** (3D,
 robosuite / Franka Panda): simulators, demonstration collection, staged training and evaluation.
+It also integrates the external dual-arm benchmark **[RMBench](https://github.com/RoboTwin-Platform/RMBench)**
+(RoboTwin 2.0): training from the authors' official demonstrations, closed-loop evaluation under
+RMBench's protocol, and [released checkpoints](https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints) for all nine tasks (see [RMBench](#-rmbench)).
 
 ## 🛠️ Installation
 
@@ -81,6 +88,17 @@ huggingface-cli download harrywang01/Memory-Manip-Bench --repo-type dataset \
 Every Memory-T config downloads its task on first use (cached under `~/.cache/huggingface`), so the
 first command is optional; the Memory-Manip configs read `data/<file>.hdf5`.
 
+**RMBench** uses the official demonstrations released by the RMBench authors,
+[`TianxingChen/RMBench`](https://huggingface.co/datasets/TianxingChen/RMBench) (`demo_clean`, 50 per
+task, RoboTwin 2.0 episodes). `scripts/rmbench/convert_rmbench.py` turns a task into the hdf5 layout
+the RMBench configs read (`data/rmbench/converted/<task>.hdf5`: 240×320 head camera, 14-D joint
+state, absolute joint targets); `scripts/rmbench/train_rmbench.sh` downloads and converts on demand:
+
+```bash
+huggingface-cli download TianxingChen/RMBench --repo-type dataset --include "data/swap_T/demo_clean/data/*" --local-dir data/rmbench/raw
+python scripts/rmbench/convert_rmbench.py --src data/rmbench/raw/data --task swap_T --out data/rmbench/converted/swap_T.hdf5
+```
+
 ## 🎯 Tasks
 
 Every task hides one piece of information that the policy can only discover by interacting and
@@ -117,10 +135,34 @@ fails the episode.
 </tr>
 </table>
 
+**RMBench** ([RoboTwin 2.0](https://github.com/RoboTwin-Platform/RMBench), Aloha-AgileX dual-arm, SAPIEN).
+Nine memory-dependent tasks by the RMBench authors, trained from their official 50 demonstrations per
+task. The clips are RMBench's scripted expert, seen through the head camera the policy is trained on;
+click one for the full-resolution video.
+
+<table align="center">
+<tr>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/rearrange_blocks.mp4"><img src="media/rmbench/rearrange_blocks.gif" width="260"></a><br><b>Rearrange-Blocks</b><br>whether the button was already pressed</td>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/put_back_block.mp4"><img src="media/rmbench/put_back_block.gif" width="260"></a><br><b>Put-Back-Block</b><br>which mat the block came from</td>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_blocks.mp4"><img src="media/rmbench/swap_blocks.gif" width="260"></a><br><b>Swap-Blocks</b><br>where each block started</td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_T.mp4"><img src="media/rmbench/swap_T.gif" width="260"></a><br><b>Swap-T</b><br>both T-blocks' starting poses</td>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/cover_blocks.mp4"><img src="media/rmbench/cover_blocks.gif" width="260"></a><br><b>Cover-Blocks</b><br>which block is under which cover</td>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/observe_and_pickup.mp4"><img src="media/rmbench/observe_and_pickup.gif" width="260"></a><br><b>Observe-and-Pickup</b><br>the object shown before the wall drops</td>
+</tr>
+<tr>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/press_button.mp4"><img src="media/rmbench/press_button.gif" width="260"></a><br><b>Press-Button</b><br>how many presses each button got</td>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/battery_try.mp4"><img src="media/rmbench/battery_try.gif" width="260"></a><br><b>Battery-Try</b><br>which orientations were already tried</td>
+<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/blocks_ranking_try.mp4"><img src="media/rmbench/blocks_ranking_try.gif" width="260"></a><br><b>Blocks-Ranking-Try</b><br>which orders were already rejected</td>
+</tr>
+</table>
+
 | benchmark | config names (`task=` / `memory_task=`) |
 |---|---|
 | Memory-T-Bench | `memory_t_bench/{multi_goals,swap_direct,swap_shuffle,find_track}` |
 | Memory-Manip-Bench | `memory_manip_bench/{uncover_blocks,swap_block,probe_insert,button_lightbulb,stack_lego,find_soda,open_door}` |
+| RMBench | `rmbench/{rearrange_blocks,put_back_block,swap_blocks,swap_T,cover_blocks,observe_and_pickup,press_button,battery_try,blocks_ranking_try}` |
 
 ## 📦 Collecting demonstrations
 
@@ -252,6 +294,80 @@ entry before instantiation; `--no-ema` uses the online weights.
   rollout outputs as `stage1_from_stage2.pt`. Config keys prefixed `lstm_*` are kept for the same
   reason: the memory module is an LSTM.
 
+## 🤖 RMBench
+
+[RMBench](https://github.com/RoboTwin-Platform/RMBench) (Chen et al., 2026) is a memory-dependent
+dual-arm manipulation benchmark built on RoboTwin 2.0. CAMP is trained on each task from the
+**official RMBench demonstrations** ([`TianxingChen/RMBench`](https://huggingface.co/datasets/TianxingChen/RMBench),
+`demo_clean`, 50 per task) and evaluated in closed loop with **RMBench's protocol**: the `demo_clean`
+configuration, the first 100 test seeds from 100000 that the scripted expert solves, the task's step
+limit, and the task's own success check. The released policies for all nine tasks are on Hugging Face:
+[`harrywang01/CAMP-RMBench-Checkpoints`](https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints).
+
+| Task | Memory needed for | Step limit | Success (100 episodes) |
+|:--|:--|:-:|:-:|
+| Rearrange-Blocks | task progress | 700 | **100%** |
+| Blocks-Ranking-Try | learning from failure | 3500 | **100%** |
+| Put-Back-Block | task progress | 500 | **100%** |
+| Battery-Try | learning from failure | 1000 | **97%** |
+| Swap-T | task progress | 600 | 24% |
+| Swap-Blocks | task progress | 1000 | 19% |
+| Cover-Blocks | task progress | 1500 | 17% |
+| Observe-and-Pickup | a past observation | 250 | 9% |
+| Press-Button | counting | 1500 | 5% |
+| **Average** | | | **52.3%** |
+
+**Evaluate the released checkpoints.** Evaluation needs RoboTwin's simulator stack, which lives in a
+second image built on top of `camp:latest`, and a checkout of RMBench with its assets:
+
+```bash
+docker build -f docker/Dockerfile.rmbench -t camp-rmbench:latest .       # SAPIEN 3, mplib, CuRobo on top of camp:latest
+git clone https://github.com/RoboTwin-Platform/RMBench ~/rmbench
+(cd ~/rmbench && bash script/_download_assets.sh)
+
+huggingface-cli download harrywang01/CAMP-RMBench-Checkpoints --local-dir ckpts/hf
+T=swap_T                                                                  # any of the nine tasks
+mkdir -p ckpts/stage2/$T/checkpoints ckpts/stage1/$T
+cp ckpts/hf/$T/policy.ckpt ckpts/stage2/$T/checkpoints/policy.ckpt
+cp ckpts/hf/$T/memory/*    ckpts/stage1/$T/
+
+export RMBENCH=~/rmbench STAGE1=$PWD/ckpts/stage1 STAGE2=$PWD/ckpts/stage2 EVAL_OUT=$PWD/data/rmbench_eval
+E=scripts/rmbench/eval
+$E/docker_rmbench.sh python /workspace/$E/rmbench_eval.py seeds --task $T               # the 100 expert-solvable test seeds (cached)
+$E/docker_rmbench.sh python /workspace/$E/rmbench_eval.py eval  --task $T --ckpt policy  # 100 episodes -> data/rmbench_eval/results/$T/policy/results.json
+```
+
+`rmbench_eval.py` reproduces RMBench's `script/eval_policy.py` (same seeds, success check and step
+limits) but shards the episodes over worker processes and GPUs (`--workers`, `--gpus`) and resumes an
+interrupted run. The policy is loaded through the adapter in `scripts/rmbench/eval/policy_CAMP`, which
+implements RMBench's `get_model / eval / reset_model` policy interface.
+
+**Train.** Inside the `camp` container, one command downloads and converts the official
+demonstrations, pretrains the memory and trains the CAMP policy with the released settings:
+
+```bash
+bash scripts/rmbench/train_rmbench.sh swap_T                    # -> data/outputs/rmbench/swap_T/{stage1_memory,stage2}
+bash scripts/rmbench/train_rmbench.sh swap_T --stage 2 -- training.seed=1
+```
+
+The recipe is the same for every task. The memory (hidden size 128) reads the head camera and the
+14-D joint state and reconstructs its past actions, subsampled ×4. The Diffusion Policy predicts
+8-step chunks of absolute joint targets from the 240×320 head camera, conditioned on the memory. The
+memory stays frozen for 400 epochs, then memory and policy are finetuned jointly until epoch 600
+(1000 for Put-Back-Block). Actions are range-normalised per joint, and training adds joint-state
+noise and image noise and colour jitter. Evaluation checkpoints are written every 100 epochs; the
+released one per task is the best of these under the 100-episode evaluation.
+
+* **Observe-and-Pickup** is the only task whose memory reads every frame (subsampling 1): during
+  evaluation the target object is visible in the first frame only, before a wall hides it.
+* **Battery-Try.** RMBench's success check tests each battery's position in the plane and its
+  orientation, not whether it is seated, so a battery held above the slot counts.
+  `CAMP_STRICT_SUCCESS=1` adds a seated-and-released requirement (evaluation only; the table uses
+  RMBench's check).
+* **Previews.** `scripts/rmbench/eval/record_demo.py` re-renders an expert demonstration from the
+  training camera at any resolution (the clips above), and `record_rollout.py` does the same for a
+  policy rollout.
+
 ## 🔧 Troubleshooting
 
 * **Rendering.** Memory-Manip-Bench renders headless through EGL (`MUJOCO_GL=egl`, set in the image);
@@ -273,7 +389,7 @@ camp/                          the method
 ├── model/memory/              CAMPMemory (recurrent core + DCT heads), CAMPMemoryImage (2D), CAMPMemoryImage3D (3D)
 ├── policy/                    CAMPImagePolicy (frozen memory), CAMPImageFinetunePolicy, CAMPImage3DFinetunePolicy
 ├── workspace/                 training loops (pretrain_memory_*, train_camp_*, train_dp_*)
-├── dataset/                   Memory-T zarr loaders, Memory-Manip hdf5 loaders, memory-conditioned variants
+├── dataset/                   Memory-T zarr loaders, Memory-Manip and RMBench hdf5 loaders, memory-conditioned variants
 ├── env/ env_runner/ gym_util/ rollout wrappers and parallel runners
 ├── common/                    checkpoint utilities, legacy-name remapping
 └── scripts/ visualization/    memory evaluation and reconstruction plots
@@ -281,6 +397,9 @@ memory_t_bench/                Memory-T-Bench environments (PushT-derived, pymun
 memory_manip_bench/            Memory-Manip-Bench environments, assets, teleop devices (stock robosuite 1.5.1)
 scripts/memory_t_bench/        demo collection, packaging, downsampling
 scripts/memory_manip_bench/    teleoperation, hdf5 tools, demo rendering
+scripts/rmbench/               RMBench: demo conversion, config generation, training launcher, checkpoint export
+└── eval/                      RMBench evaluator, policy adapter (policy_CAMP), demo / rollout rendering
+docker/Dockerfile.rmbench      camp-rmbench image: camp:latest + the RoboTwin simulator stack for RMBench evaluation
 third_party/diffusion_policy   upstream Diffusion Policy (git submodule, consumed verbatim)
 third_party/pytorch3d_transforms  pure-PyTorch subset of pytorch3d.transforms
 tests/                         pytest suite: imports, configs, envs, legacy remap, end-to-end pipelines on synthetic data
@@ -296,7 +415,9 @@ an entry in `camp/env_runner/memory_manip_image_runner.py::_ENV_MODULES` (Memory
 The code is released under the MIT License (`LICENSE`). It builds on
 [Diffusion Policy](https://github.com/real-stanford/diffusion_policy) (Chi et al., consumed verbatim
 as a submodule), [robosuite](https://github.com/ARISE-Initiative/robosuite) and
-[robomimic](https://github.com/ARISE-Initiative/robomimic); `third_party/pytorch3d_transforms` is a
+[robomimic](https://github.com/ARISE-Initiative/robomimic); the RMBench integration evaluates on
+[RMBench](https://github.com/RoboTwin-Platform/RMBench) / RoboTwin 2.0 and trains on the RMBench
+authors' demonstrations (their own licenses apply); `third_party/pytorch3d_transforms` is a
 subset of [PyTorch3D](https://github.com/facebookresearch/pytorch3d) and keeps its own license.
 
 ## 📚 Citation

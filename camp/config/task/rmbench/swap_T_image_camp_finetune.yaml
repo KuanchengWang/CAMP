@@ -1,0 +1,65 @@
+name: swap_T_image_camp_finetune
+
+# CAMP (Stage 2) on the RMBench task "swap_T": Diffusion Policy on the 14-D joint-target
+# action, conditioned on the pretrained memory (camp/config/memory_task/rmbench/swap_T.yaml),
+# whose recurrent core is finetuned jointly.
+#
+# Pair with:
+#   python train.py --config-name=train_camp_rmbench_finetune task=rmbench/swap_T_image_camp_finetune \
+#     lstm_checkpoint_path=data/rmbench_runs/swap_T/best_model.pt
+
+task_name: swap_T
+env_name: swap_T
+dataset_path: data/rmbench/converted/swap_T.hdf5
+abs_action: false
+rotation_rep: none
+action_step_subsample: 4     # must match the Stage-1 memory (camp/config/memory_task/rmbench/swap_T.yaml)
+
+memory:
+  hidden_size: 128
+
+image_shape: &image_shape [3, 240, 320]      # native RMBench head camera (the memory sees a 96x128 copy)
+shape_meta: &shape_meta
+  obs:
+    head_camera_image:
+      shape: *image_shape
+      type: rgb
+    joint_pos:
+      shape: [14]
+      type: low_dim
+  action:
+    shape: [14]         # absolute joint targets: left arm (6), left gripper, right arm (6), right gripper
+
+env_runner:
+  # RoboTwin is not part of the training image: no rollouts during training
+  # (training.rollout_every = 0); evaluate checkpoints with scripts/rmbench/ afterwards.
+  _target_: camp.env_runner.noop_runner.NoopRunner
+  max_steps: 600
+
+dataset:
+  _target_: camp.dataset.rmbench_camp_finetune_dataset.RMBenchCAMPFinetuneDataset
+  min_range: 0.4                   # rad; joints/actions with a smaller training range are not amplified beyond 2/0.4
+  joint_noise_std: 0.01            # rad; Gaussian noise on the observed joint vector (training only)
+  image_noise_std: 0.02            # Gaussian pixel noise on the policy image ([0,1] units, training only)
+  brightness_jitter: 0.15          # +- additive brightness
+  contrast_jitter: 0.15            # +- relative contrast
+  image_blackout_prob: 0.0         # probability of feeding the policy a black image (forces use of the memory)
+  shape_meta: *shape_meta
+  dataset_path: ${task.dataset_path}
+  lstm_checkpoint_path: ${lstm_checkpoint_path}
+  lstm_normalizer_path: null       # defaults to <ckpt_dir>/normalizer.pt
+  horizon: ${horizon}
+  pad_before: ${eval:'${n_obs_steps}-1+${n_latency_steps}'}
+  pad_after: ${eval:'${n_action_steps}-1'}
+  n_obs_steps: ${n_obs_steps}
+  abs_action: ${task.abs_action}
+  rotation_rep: ${task.rotation_rep}
+  action_key: actions
+  dp_pos_slice: [0, 14]            # memory continuous channel = the whole joint vector
+  dp_gripper_index: null           # memory has no separate gripper channel
+  use_legacy_normalizer: false
+  use_cache: true
+  max_demos: null
+  seed: 42
+  val_ratio: 0.0                   # all demos train (no validation split)
+  device: ${training.device}      # where the one-time pre-encoding runs

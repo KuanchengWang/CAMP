@@ -110,6 +110,7 @@ class CAMPImage3DFinetunePolicy(BaseImagePolicy):
         vq_num_embeddings: int = 128,
         vq_commitment_weight: float = 0.25,
         vq_loss_weight: float = 1.0,
+        vq_init_scale: Optional[float] = None,
         # Attention gate
         use_attention_gate: bool = False,
         attention_gate_reduction: int = 4,
@@ -313,7 +314,8 @@ class CAMPImage3DFinetunePolicy(BaseImagePolicy):
             self.hidden_vq = VectorQuantizer(
                 num_embeddings=vq_num_embeddings,
                 embedding_dim=self.lstm_hidden_size,
-                commitment_weight=vq_commitment_weight)
+                commitment_weight=vq_commitment_weight,
+                init_scale=vq_init_scale)
             print(f"VQ: {vq_num_embeddings} codes, dim={self.lstm_hidden_size}")
 
         # Optional attention gate
@@ -568,6 +570,14 @@ class CAMPImage3DFinetunePolicy(BaseImagePolicy):
     # ------------------------------------------------------------------
     # DP rot6d action -> LSTM rot_repr action (helper used by rollout)
     # ------------------------------------------------------------------
+
+    def _to_lstm_rgb_size(self, key: str, img: torch.Tensor) -> torch.Tensor:
+        """Resize a (B, C, H, W) frame to the H×W the memory encoder was built for
+        (no-op when the DP and memory frame sizes agree)."""
+        Hm, Wm = [int(v) for v in self.lstm_shape_meta["obs"][key]["shape"][1:3]]
+        if tuple(img.shape[-2:]) == (Hm, Wm):
+            return img
+        return torch.nn.functional.interpolate(img, size=(Hm, Wm), mode="area")
 
     def _dp_action_to_lstm_action(self, action_dp: torch.Tensor) -> torch.Tensor:
         """Convert a DP-side action to the LSTM's action layout.
@@ -857,7 +867,7 @@ class CAMPImage3DFinetunePolicy(BaseImagePolicy):
             "Call set_lstm_normalizer() before rollout.")
         out: Dict[str, torch.Tensor] = {}
         for k in self.lstm_rgb_keys:
-            out[k] = raw_obs_dict[k].unsqueeze(1)               # (B, 1, C, H, W)
+            out[k] = self._to_lstm_rgb_size(k, raw_obs_dict[k]).unsqueeze(1)   # (B, 1, C, H, W)
         for k in self.lstm_lowdim_keys:
             # Slice to the LSTM's declared width (DP obs may be wider — see
             # self.lstm_lowdim_dims). No-op when widths match.
@@ -999,6 +1009,8 @@ class CAMPImage3DFinetunePolicy(BaseImagePolicy):
                         obs_i[k] = self._last_decision_obs[k].unsqueeze(1)       # (B, 1, ...)
                     else:
                         obs_i[k] = intermediate_obs_dict[k][:, i - 1: i]         # (B, 1, ...)
+                    if k in self.lstm_rgb_keys:
+                        obs_i[k] = self._to_lstm_rgb_size(k, obs_i[k][:, 0]).unsqueeze(1)
                     if k in self.lstm_lowdim_keys:
                         # Slice to the LSTM's declared width before normalising
                         # (DP obs may be wider — see self.lstm_lowdim_dims).

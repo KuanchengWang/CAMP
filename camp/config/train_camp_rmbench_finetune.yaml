@@ -1,0 +1,272 @@
+# CAMP Stage 2 on an RMBench task: Diffusion Policy on the 14-D joint-target action,
+# conditioned on the pretrained memory (train_camp_image_3d_finetune adapted to joint
+# space). RoboTwin is not in the training image, so training does no rollouts: the
+# top-k checkpoints are selected by validation loss and evaluated afterwards with the
+# RoboTwin evaluator (scripts/rmbench/).
+#
+#   python train.py --config-name=train_camp_rmbench_finetune task=rmbench/battery_try_image_camp_finetune \
+#       lstm_checkpoint_path=data/rmbench_runs/battery_try/best_model.pt
+
+defaults:
+  - _self_
+  - task: rmbench/battery_try_image_camp_finetune
+
+name: train_camp_rmbench_finetune
+_target_: camp.workspace.train_camp_image_finetune_workspace.TrainCAMPImageFinetuneWorkspace
+
+task_name: ${task.name}
+shape_meta: ${task.shape_meta}
+exp_name: "default"
+
+# DP chunk hyperparams (vanilla DP recipe — horizon 16, n_obs_steps 2, n_action_steps 8)
+horizon: 16
+n_obs_steps: 1
+n_action_steps: 8
+n_latency_steps: 0
+past_action_visible: False
+keypoint_visible_rate: 1.0
+obs_as_global_cond: True
+
+# Rollout config (forwarded to MemoryManipImageRunner via the task yaml)
+rollout_mode: "wandb"
+rollout_n_envs: null
+
+# ---- LSTM settings ----
+lstm_checkpoint_path: ???      # Stage-1 memory checkpoint (<run_dir>/best_model.pt); pass on the CLI
+lstm_hidden_size: ${oc.select:task.memory.hidden_size,64}   # must match the Stage-1 checkpoint
+# Must match the ckpt's args.action_step_subsample (the policy double-checks at load).
+action_step_subsample: ${oc.select:task.action_step_subsample,1}   # must match the Stage-1 run
+# REQUIRED for same-step (obs, action) alignment between pretrain and rollout
+# at ANY action_step_subsample (s). With this on, the env_runner pushes the
+# chunk's intermediate obs to the policy and the policy's
+# `update_lstm_with_intermediates` steps the LSTM at sub-step boundaries
+# (i = s-1, 2s-1, ..., n_action_steps-1) using same-step (obs[T+i], action[T+i])
+# pairs — bit-identical to the pretrain dataset's `[s-1::s]` slice.
+# At s>1, leaving this False falls back to the legacy cross-step path inside
+# predict_action (post-chunk obs + last action) which is NOT what the
+# pretrain saw — only valid if you knowingly want that behavior.
+feed_intermediate_obs_to_lstm: true
+
+# ---- LSTM hidden-state projection ----
+use_hidden_projection: true
+projection_output_dim: 32
+projection_num_layers: 2
+
+# ---- Obs feature projection ----
+use_obs_projection: false
+obs_projection_output_dim: 32
+obs_projection_num_layers: 2
+
+# ---- Vector Quantization on the LSTM hidden state ----
+use_vq: false
+vq_num_embeddings: 256
+vq_commitment_weight: 0.25
+vq_loss_weight: 1.0
+vq_init_scale: null              # codebook init half-width; null = legacy 1/num_embeddings (collapses), ~0.5 = scale of the hidden state
+
+# ---- Attention gate on LSTM hidden state ----
+use_attention_gate: false
+attention_gate_reduction: 4
+attention_gate_mode: 'self'
+
+# ---- Finetuning schedule ----
+# < 1.0 -> lower LR for LSTM core (the visual encoder is always frozen).
+lstm_lr_scale: 0.1
+# Warm-up: train DP only for this many epochs before joint-training the LSTM core.
+freeze_lstm_epochs: 400
+
+# ---- DCT action-chunk loss ----
+# Same dual-backward routing semantics as the PushT variant — see the docstring
+# of camp/policy/.../lstm_finetune.py for full description.
+use_dct_loss: false
+dct_loss_weight: 1.0
+dct_loss_on_dp: false
+dct_n_bases: 4
+
+num_kp: 32
+
+policy:
+  _target_: camp.policy.camp_image_3d_finetune_policy.CAMPImage3DFinetunePolicy
+
+  shape_meta: ${shape_meta}
+
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
+    num_train_timesteps: 100
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: squaredcos_cap_v2
+    variance_type: fixed_small
+    clip_sample: True           # actions are range-normalised to [-1, 1] by RMBenchCAMPFinetuneDataset
+    prediction_type: epsilon
+
+  horizon: ${horizon}
+  n_action_steps: ${eval:'${n_action_steps}+${n_latency_steps}'}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 100
+  obs_as_global_cond: ${obs_as_global_cond}
+  crop_shape: [216, 288]         # 90% random crop of the 240x320 head-camera frame
+  dp_pos_slice: [0, 14]          # the memory's continuous channel = the whole joint vector
+  dp_gripper_index: null         # no separate gripper channel (memory gripper_dim=0)
+  num_kp: ${num_kp}
+  diffusion_step_embed_dim: 128
+  down_dims: [512, 1024, 2048]
+  kernel_size: 5
+  n_groups: 8
+  cond_predict_scale: True
+  obs_encoder_group_norm: True
+  eval_fixed_crop: True
+
+  # LSTM
+  lstm_checkpoint_path: ${lstm_checkpoint_path}
+  lstm_hidden_size: ${lstm_hidden_size}
+  lstm_latent_type: 'hidden'
+
+  # Hidden projection
+  use_hidden_projection: ${use_hidden_projection}
+  projection_output_dim: "${eval: ${projection_output_dim} if ${use_hidden_projection} else None}"
+  projection_num_layers: ${projection_num_layers}
+
+  # Obs feature projection
+  use_obs_projection: ${use_obs_projection}
+  obs_projection_output_dim: "${eval: ${obs_projection_output_dim} if ${use_obs_projection} else None}"
+  obs_projection_num_layers: ${obs_projection_num_layers}
+
+  # VQ
+  use_vq: ${use_vq}
+  vq_num_embeddings: ${vq_num_embeddings}
+  vq_commitment_weight: ${vq_commitment_weight}
+  vq_loss_weight: ${vq_loss_weight}
+  vq_init_scale: ${vq_init_scale}
+
+  # Attention gate
+  use_attention_gate: ${use_attention_gate}
+  attention_gate_reduction: ${attention_gate_reduction}
+  attention_gate_mode: ${attention_gate_mode}
+
+  # Finetuning options
+  lstm_lr_scale: ${lstm_lr_scale}
+  freeze_lstm_epochs: ${freeze_lstm_epochs}
+
+  # Rollout
+  feed_intermediate_obs_to_lstm: ${feed_intermediate_obs_to_lstm}
+
+  # DCT
+  use_dct_loss: ${use_dct_loss}
+  dct_loss_weight: ${dct_loss_weight}
+  dct_loss_on_dp: ${dct_loss_on_dp}
+  dct_n_bases: ${dct_n_bases}
+
+ema:
+  _target_: diffusion_policy.model.diffusion.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999
+
+dataloader:
+  batch_size: 64
+  num_workers: 4
+  shuffle: True
+  pin_memory: True
+  persistent_workers: True         # workers live for the whole run: re-spawning them every epoch leaked ~100 MB/epoch in the main process
+
+val_dataloader:
+  batch_size: 64
+  num_workers: 4
+  shuffle: False
+  pin_memory: True
+  persistent_workers: True         # workers live for the whole run: re-spawning them every epoch leaked ~100 MB/epoch in the main process
+
+optimizer:
+  _target_: torch.optim.AdamW
+  lr: 1.0e-4
+  betas: [0.95, 0.999]
+  eps: 1.0e-8
+  weight_decay: 1.0e-6
+
+training:
+  device: "cuda:0"
+  seed: 42
+  debug: False
+  resume: True
+  lr_scheduler: cosine
+  lr_warmup_steps: 500
+  num_epochs: 600                 # = RMBench's own Diffusion Policy baseline schedule
+  gradient_accumulate_every: 1
+  use_ema: True
+  # For rollout_every / val_every / sample_every: set to 0 (or null) to
+  # *disable* that hook entirely (never rollout / never validate / never
+  # sample-MSE). When rollout_every is disabled, the env_runner is not
+  # even instantiated, which also disables `rollout_viz`. Use this when
+  # you only want periodic checkpoints to disk (see
+  # `checkpoint.save_every_n_epochs`) — e.g. when sharing a GPU.
+  rollout_every: 0               # no simulator in this image: evaluate with RoboTwin afterwards
+  checkpoint_every: 25            # refresh latest.ckpt (resume point) every 25 epochs
+  val_every: 0                    # no validation split: all 50 demos train
+  sample_every: 5
+  max_train_steps: null
+  max_val_steps: null
+  tqdm_interval_sec: 1.0
+
+logging:
+  project: camp
+  resume: True
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+  tags: ["${name}", "${task_name}", "${exp_name}"]
+  id: null
+  group: null
+
+checkpoint:
+  # (1) Top-K-by-mean_score saver. Files: epoch=<E>-test_mean_score=<S>.ckpt.
+  # Driven by `training.checkpoint_every` (when topk is evaluated) and only
+  # writes on rollout epochs (when `test_mean_score` is in step_log). Set
+  # `topk.k: 0` to disable.
+  topk:
+    monitor_key: val_loss
+    mode: min
+    k: 0                          # no validation metric -> no top-k; evaluate the periodic checkpoints
+    format_str: 'epoch={epoch:04d}-val_loss={val_loss:.4f}.ckpt'
+  # latest.ckpt — refreshed every `training.checkpoint_every` epochs (resume).
+  save_last_ckpt: True
+  save_last_snapshot: False
+  # (2) Unconditional per-epoch saver. Writes epoch_<XXXX>.ckpt every N epochs,
+  # independent of rollout/metric — so you can take your own off-line rollouts
+  # on intermediate epochs without waiting for the training-time rollout
+  # cadence (rollout_every: 50). null/0 disables. WATCH DISK: each ckpt is
+  # ~1+ GB for this model; lower N at your own risk.
+  save_every_n_epochs: 100        # EMA-only evaluation checkpoints epoch_0100 ... epoch_0600 (~1 GB each)
+
+# Rollout-time LSTM past-reconstruction visualization. On every rollout epoch
+# (`training.rollout_every`), for up to `n_seeds` of the rollout-env seeds, the
+# env_runner records (gt_actions, lstm_past_reconstruction_snapshots) and this
+# workspace post-processes them into one PDF per seed:
+# `<output_dir>/<subdir>/<epoch:04d>_<seed>.pdf`, with `viz_timesteps_count`
+# pages each (matplotlib-3D from 4 angles + robosuite multi-camera overlay).
+# This only fires when the env_runner is built with `record_for_viz: true`
+# (set on the task's env_runner block — see the *_image_abs_lstm_finetune.yaml
+# task yamls). See [camp/visualization/lstm_rollout_viz_3d.py].
+rollout_viz:
+  enabled: true
+  subdir: rollout_viz
+  n_seeds: 10
+  viz_timesteps_count: 12               # number of sampled snapshot times per pose PDF (matches the eval CLI default)
+  cameras: [agentview, sideview]
+  image_size: 256
+  video_fps: 20
+  use_robosuite_render: true            # required: the new viz pipeline always replays in env, no matplotlib-only fallback
+
+multi_run:
+  run_dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+  wandb_name_base: ${now:%Y.%m.%d-%H.%M.%S}_${name}_${task_name}
+
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+  sweep:
+    dir: data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}
+    subdir: ${hydra.job.num}
