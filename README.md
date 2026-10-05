@@ -111,10 +111,10 @@ started or which track is passable.
 
 <table align="center">
 <tr>
-<td align="center" width="25%"><img src="media/memory_t_bench/multi_goals.gif" width="200"><br><b>Multi-Goals</b><br>push the T onto each of three targets, none twice</td>
-<td align="center" width="25%"><img src="media/memory_t_bench/swap_direct.gif" width="200"><br><b>Swap-Direct</b><br>swap the two T blocks via the black dot</td>
-<td align="center" width="25%"><img src="media/memory_t_bench/swap_shuffle.gif" width="200"><br><b>Swap-Shuffle</b><br>swap the two T blocks through the empty buffer</td>
-<td align="center" width="25%"><img src="media/memory_t_bench/find_track.gif" width="200"><br><b>Find-Track</b><br>find the one passable track to the target</td>
+<td align="center" valign="top" width="25%"><img src="media/memory_t_bench/multi_goals.gif" width="200"><br><b>Multi-Goals</b><br>push the T onto each of three targets, none twice</td>
+<td align="center" valign="top" width="25%"><img src="media/memory_t_bench/swap_direct.gif" width="200"><br><b>Swap-Direct</b><br>swap the two T blocks via the black dot</td>
+<td align="center" valign="top" width="25%"><img src="media/memory_t_bench/swap_shuffle.gif" width="200"><br><b>Swap-Shuffle</b><br>swap the two T blocks through the empty buffer</td>
+<td align="center" valign="top" width="25%"><img src="media/memory_t_bench/find_track.gif" width="200"><br><b>Find-Track</b><br>find the one passable track to the target</td>
 </tr>
 </table>
 
@@ -123,15 +123,15 @@ fails the episode.
 
 <table align="center">
 <tr>
-<td align="center"><img src="media/memory_manip_bench/uncover_blocks.gif" width="200"><br><b>Uncover-Blocks</b><br>which covers were already lifted</td>
-<td align="center"><img src="media/memory_manip_bench/swap_block.gif" width="200"><br><b>Swap-Block</b><br>where each cube started</td>
-<td align="center"><img src="media/memory_manip_bench/probe_insert.gif" width="200"><br><b>Probe-Insert</b><br>which holes were already tried</td>
-<td align="center"><img src="media/memory_manip_bench/button_lightbulb.gif" width="200"><br><b>Button-Lightbulb</b><br>which button toggles which bulb</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/uncover_blocks.gif" width="200"><br><b>Uncover-Blocks</b><br>which covers were already lifted</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/swap_block.gif" width="200"><br><b>Swap-Block</b><br>where each cube started</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/probe_insert.gif" width="200"><br><b>Probe-Insert</b><br>which holes were already tried</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/button_lightbulb.gif" width="200"><br><b>Button-Lightbulb</b><br>which button toggles which bulb</td>
 </tr>
 <tr>
-<td align="center"><img src="media/memory_manip_bench/stack_lego.gif" width="200"><br><b>Stack-Lego</b><br>which colour is the solid-bottom brick</td>
-<td align="center"><img src="media/memory_manip_bench/find_soda.gif" width="200"><br><b>Find-Soda</b><br>which drawers were already checked</td>
-<td align="center"><img src="media/memory_manip_bench/open_door.gif" width="200"><br><b>Open-Door</b><br>which doors were already tried</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/stack_lego.gif" width="200"><br><b>Stack-Lego</b><br>which colour is the solid-bottom brick</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/find_soda.gif" width="200"><br><b>Find-Soda</b><br>which drawers were already checked</td>
+<td align="center" valign="top"><img src="media/memory_manip_bench/open_door.gif" width="200"><br><b>Open-Door</b><br>which doors were already tried</td>
 </tr>
 </table>
 
