@@ -142,19 +142,19 @@ click one for the full-resolution video.
 
 <table align="center">
 <tr>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/rearrange_blocks.mp4"><img src="media/rmbench/rearrange_blocks.gif" width="260"></a><br><b>Rearrange-Blocks</b><br>whether the button was already pressed</td>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/put_back_block.mp4"><img src="media/rmbench/put_back_block.gif" width="260"></a><br><b>Put-Back-Block</b><br>which mat the block came from</td>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_blocks.mp4"><img src="media/rmbench/swap_blocks.gif" width="260"></a><br><b>Swap-Blocks</b><br>where each block started</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/rearrange_blocks.mp4"><img src="media/rmbench/rearrange_blocks.gif" width="240"></a><br><b>Rearrange-Blocks</b><br>whether the button was already pressed</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/put_back_block.mp4"><img src="media/rmbench/put_back_block.gif" width="240"></a><br><b>Put-Back-Block</b><br>which mat the block came from</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_blocks.mp4"><img src="media/rmbench/swap_blocks.gif" width="240"></a><br><b>Swap-Blocks</b><br>where each block started</td>
 </tr>
 <tr>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_T.mp4"><img src="media/rmbench/swap_T.gif" width="260"></a><br><b>Swap-T</b><br>both T-blocks' starting poses</td>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/cover_blocks.mp4"><img src="media/rmbench/cover_blocks.gif" width="260"></a><br><b>Cover-Blocks</b><br>which block is under which cover</td>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/observe_and_pickup.mp4"><img src="media/rmbench/observe_and_pickup.gif" width="260"></a><br><b>Observe-and-Pickup</b><br>the object shown before the wall drops</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_T.mp4"><img src="media/rmbench/swap_T.gif" width="240"></a><br><b>Swap-T</b><br>both T-blocks' starting poses</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/cover_blocks.mp4"><img src="media/rmbench/cover_blocks.gif" width="240"></a><br><b>Cover-Blocks</b><br>which block is under which cover</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/observe_and_pickup.mp4"><img src="media/rmbench/observe_and_pickup.gif" width="240"></a><br><b>Observe-and-Pickup</b><br>the object shown before the wall drops</td>
 </tr>
 <tr>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/press_button.mp4"><img src="media/rmbench/press_button.gif" width="260"></a><br><b>Press-Button</b><br>how many presses each button got</td>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/battery_try.mp4"><img src="media/rmbench/battery_try.gif" width="260"></a><br><b>Battery-Try</b><br>which orientations were already tried</td>
-<td align="center" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/blocks_ranking_try.mp4"><img src="media/rmbench/blocks_ranking_try.gif" width="260"></a><br><b>Blocks-Ranking-Try</b><br>which orders were already rejected</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/press_button.mp4"><img src="media/rmbench/press_button.gif" width="240"></a><br><b>Press-Button</b><br>how many presses each button got</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/battery_try.mp4"><img src="media/rmbench/battery_try.gif" width="240"></a><br><b>Battery-Try</b><br>which orientations were already tried</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/blocks_ranking_try.mp4"><img src="media/rmbench/blocks_ranking_try.gif" width="240"></a><br><b>Blocks-Ranking-Try</b><br>which orders were already rejected</td>
 </tr>
 </table>
 
