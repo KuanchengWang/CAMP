@@ -114,6 +114,24 @@ def discard_episode(data_wrapper):
     data_wrapper.has_interaction = False
 
 
+def save_ep_meta(data_wrapper):
+    """Write the env's per-episode metadata (``get_ep_meta()``: randomisation the
+    simulator state does not carry, e.g. FindSoda's target patch) next to the
+    episode's raw states as ``ep_meta.json``. Call when an episode is kept;
+    ``gather_demonstrations_as_hdf5`` stores it as the demo attr ``ep_meta``.
+    """
+    ep_dir = getattr(data_wrapper, "ep_directory", None)
+    inner = data_wrapper.unwrapped
+    if not ep_dir or not os.path.isdir(ep_dir) or not hasattr(inner, "get_ep_meta"):
+        return None
+    meta = inner.get_ep_meta()
+    if not meta:
+        return None
+    with open(os.path.join(ep_dir, "ep_meta.json"), "w") as f:
+        json.dump(meta, f)
+    return meta
+
+
 def compile_session(session, env_info_json, gather_fn):
     """Walk raw/ and (re)build demo.hdf5. Idempotent."""
     raw_dir = session["raw_dir"]

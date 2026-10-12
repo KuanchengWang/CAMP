@@ -80,7 +80,8 @@ Teleoperation scripts live in [`../scripts/memory_manip_bench/teleop/`](../scrip
 | 3D Systems Phantom Omni via ROS 2 | `<env>_tele.py` | `rclpy` |
 
 Each session writes `custom_dataset/<env_name>/raw/<episode>/state_*.npz`
-(+ the MuJoCo `model.xml` of the episode) and compiles them into
+(+ the MuJoCo `model.xml` of the episode and, for envs with per-episode
+randomisation that is not simulator state, `ep_meta.json`) and compiles them into
 `custom_dataset/<env_name>/demo.hdf5` on exit
 (`scripts/memory_manip_bench/tools/bundle_demos.py` re-runs that step after a
 crash). The compiled file is a standard robosuite/robomimic **state** dataset.
@@ -121,6 +122,11 @@ python scripts/memory_manip_bench/tools/render_demo_gif.py --dataset data/image_
 python scripts/memory_manip_bench/tools/render_demo_gif.py --dataset data/image_buttonlightbulb.hdf5 \
     --camera agentview --size 1024 --crop 0.12 0 0.88 0.76 --out_size 512 --out button_lightbulb.gif
 ```
+
+Find-Soda's placement target is a model parameter (`sim.model.body_pos`), not
+simulator state: it is stored in each demo's `model_file` and `ep_meta`
+(`target_xy`, `soda_drawer_idx`), and `FindSodaVision` keeps it on a reload from
+XML instead of re-sampling it, so a replay shows the patch the can was placed on.
 
 All states go through one env instance in order. Button-Lightbulb's bulbs are
 driven by a rising-edge detector on the button joints, so a replay that resets

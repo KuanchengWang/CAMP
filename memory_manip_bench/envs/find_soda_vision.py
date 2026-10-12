@@ -357,6 +357,14 @@ class FindSodaVision(ManipulationEnv):
         # All randomness here is drawn from `self.rng` (seeded in
         # ManipulationEnv.__init__) so the same seed deterministically
         # reproduces drawer choice, cabinet pose, and target patch pose.
+        #
+        # Per-episode state (hidden drawer, target patch) is resolved with
+        # the priority  explicit `_ep_meta` (dataset replay)  >  fresh
+        # sample  >  what the loaded model / previous reset says
+        # (`deterministic_reset`, i.e. inside `reset_from_xml_string`).
+        meta = getattr(self, "_ep_meta", None) or {}
+        meta_drawer = meta.get("soda_drawer_idx")
+        meta_target = meta.get("target_xy")
         if not self.deterministic_reset:
             self.soda_drawer_idx = int(self.rng.integers(0, 3))
             dx = float(self.rng.uniform(-self._cabinet_pose_noise,
@@ -370,6 +378,14 @@ class FindSodaVision(ManipulationEnv):
             # closer" pass), then add the now-zero pose-noise jitter.
             self.cabinet_pos = np.array([0.10 + dx, 0.00 + dy])
             self.cabinet_yaw = float(dyaw)
+        if meta_drawer is not None:
+            self.soda_drawer_idx = int(meta_drawer)
+        if self.soda_drawer_idx is None:
+            # reset_from_xml_string on a fresh env with no ep_meta: the caller
+            # sets the simulator state next, which places the can.
+            self.soda_drawer_idx = 0
+        if self.cabinet_pos is None:
+            self.cabinet_pos = np.array([0.10, 0.00])
 
         # 2. Position the parallel-drawer assembly. The asset is authored
         #    directly in world coordinates (drawer slides along world -X,
@@ -406,10 +422,27 @@ class FindSodaVision(ManipulationEnv):
         #     target in the Y side lanes to avoid physical overlap.
         #   - Y ∈ [-0.20, +0.20] keeps the patch ≥ 21 cm clear of
         #     the table's side edges at y = ±0.5.
-        tx_noise = float(self.rng.uniform(-0.06, 0.06))
-        ty_noise = float(self.rng.uniform(-0.20, 0.20))
-        target_x = float(np.clip(-0.26 + tx_noise, -0.29, -0.23))
-        target_y = float(np.clip(0.00 + ty_noise, -0.20, +0.20))
+        #
+        # The patch position lives in `sim.model.body_pos`, which is NOT
+        # part of the simulator state, so it must not be re-drawn when an
+        # episode is reloaded: `reset_from_xml_string` (used by
+        # DataCollectionWrapper right after every reset, by robomimic's
+        # `reset_to` and by the demo renderer) calls this method again
+        # with `deterministic_reset=True`. Re-sampling there moved the
+        # patch after the episode's model XML had been saved, so the saved
+        # XML and every state replay showed a patch the demonstrator never
+        # saw. Under a deterministic reset the patch stays where the
+        # loaded XML puts it.
+        if meta_target is not None:
+            target_x, target_y = float(meta_target[0]), float(meta_target[1])
+        elif not self.deterministic_reset:
+            tx_noise = float(self.rng.uniform(-0.06, 0.06))
+            ty_noise = float(self.rng.uniform(-0.20, 0.20))
+            target_x = float(np.clip(-0.26 + tx_noise, -0.29, -0.23))
+            target_y = float(np.clip(0.00 + ty_noise, -0.20, +0.20))
+        else:
+            target_x, target_y = [
+                float(v) for v in self.sim.model.body_pos[self._target_body_id][:2]]
         self.sim.model.body_pos[self._target_body_id] = np.array(
             [target_x, target_y, table_z + 0.001])
         self.target_pos = np.array([target_x, target_y, table_z])
@@ -571,6 +604,24 @@ class FindSodaVision(ManipulationEnv):
 
     def is_done(self):
         return self._check_success() or self._check_failure()
+
+    # ------------------------------------------------------------------
+    # Episode metadata (for dataset replay)
+    # ------------------------------------------------------------------
+    def get_ep_meta(self):
+        """Per-episode randomisation that the simulator state does not carry:
+        the target patch position (a model parameter) and the hidden drawer.
+        Stored with a demonstration (demo attr ``ep_meta``) and handed back
+        through ``set_ep_meta`` so a replay shows the patch the demonstrator
+        placed the can on.
+        """
+        meta = super().get_ep_meta()
+        meta["target_xy"] = (
+            [float(v) for v in np.asarray(self.target_pos)[:2]]
+            if self.target_pos is not None else None)
+        meta["soda_drawer_idx"] = (
+            int(self.soda_drawer_idx) if self.soda_drawer_idx is not None else None)
+        return meta
 
     def task_info(self):
         return {

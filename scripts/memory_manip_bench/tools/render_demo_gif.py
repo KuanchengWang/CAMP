@@ -102,6 +102,10 @@ def load_demo(path, demo):
         states = np.asarray(g["states"][:], dtype=np.float64)
         model_xml = _decode(g.attrs["model_file"])
         ep_meta = json.loads(_decode(g.attrs["ep_meta"])) if "ep_meta" in g.attrs else None
+        if ep_meta is None and "target_xy_override" in g.attrs:
+            # Find-Soda files released before `ep_meta` was written: the patch the
+            # images were rendered with is stored here, not in model_file
+            ep_meta = {"target_xy": [float(v) for v in g.attrs["target_xy_override"]]}
     return demo, env_args, states, model_xml, ep_meta
 
 

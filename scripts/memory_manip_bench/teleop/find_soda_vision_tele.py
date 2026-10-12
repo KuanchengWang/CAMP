@@ -38,7 +38,7 @@ from memory_manip_bench.teleop.dataset_utils import gather_demonstrations_as_hdf
 from memory_manip_bench.teleop.teleop_node_utils import TeleopNode
 from memory_manip_bench.teleop.teleop_session import (
     init_teleop_session, episode_seed, seed_episode, mark_saved,
-    discard_episode, compile_session,
+    discard_episode, compile_session, save_ep_meta,
 )
 from memory_manip_bench.teleop.phantom import PhantomOmni
 
@@ -169,9 +169,13 @@ if __name__ == "__main__":
             final = inner.task_info()
             print(f"  hidden drawer was: {_DRAWER_NAMES[final['soda_drawer_idx']]}")
             print(f"  explored mask: {final['explored_mask']}, phase: {final['task_phase']}")
+            print(f"  target patch xy: {np.round(final['target_pos'][:2], 3)}, "
+                  f"soda xy: {np.round(final['soda_xyz'][:2], 3)}")
 
             save_input = "n" if failure_flag else input("\nSave this demonstration? (y/n): ")
             if save_input.lower() == "y":
+                # target patch position + hidden drawer of THIS episode
+                save_ep_meta(env)
                 mark_saved(session)
                 counts_by_drawer[final["soda_drawer_idx"]] = (
                     counts_by_drawer.get(final["soda_drawer_idx"], 0) + 1)

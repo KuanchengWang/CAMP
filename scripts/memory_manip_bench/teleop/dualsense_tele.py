@@ -35,6 +35,7 @@ from robosuite.controllers import load_composite_controller_config
 from robosuite.controllers.composite.composite_controller import WholeBody
 from memory_manip_bench.teleop.dualsense_edge import DualSenseEdge
 from memory_manip_bench.teleop.dataset_utils import gather_demonstrations_as_hdf5
+from memory_manip_bench.teleop.teleop_session import save_ep_meta
 from robosuite.wrappers import DataCollectionWrapper, VisualizationWrapper
 
 SUPPORTED_ENVS = [
@@ -235,6 +236,7 @@ def main():
             if success:
                 ans = input("Save this demo? (y/n): ").strip().lower()
                 if ans == "y":
+                    save_ep_meta(env)   # per-episode randomisation the state does not carry
                     num_saved += 1
                     print(f"[+] Demo kept ({num_saved} total).")
                 else:

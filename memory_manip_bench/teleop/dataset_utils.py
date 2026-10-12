@@ -45,6 +45,13 @@ def gather_demonstrations_as_hdf5(directory, out_dir, env_info):
             ep_data_grp.create_dataset("states", data=np.array(states))
             ep_data_grp.create_dataset("actions", data=np.array(actions))
 
+            # per-episode metadata the simulator state does not carry
+            # (teleop_session.save_ep_meta); replay restores it via set_ep_meta
+            meta_path = os.path.join(directory, ep_directory, "ep_meta.json")
+            if os.path.exists(meta_path):
+                with open(meta_path, "r") as meta_f:
+                    ep_data_grp.attrs["ep_meta"] = meta_f.read()
+
             # store the target distance condition
             cond_path = os.path.join(directory, ep_directory, "condition.npy")
             if os.path.exists(cond_path):
