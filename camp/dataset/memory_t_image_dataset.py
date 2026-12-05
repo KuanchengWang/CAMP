@@ -1,4 +1,4 @@
-"""Dataset adaptors for harrywang01/Memory-T-Bench (HuggingFace).
+"""Dataset adaptors for robo-camp/Memory-T-Bench (HuggingFace).
 
 Each task ships as a single ``data.zarr.zip`` with the layout::
 
@@ -202,7 +202,7 @@ class MemoryTImageDataset(BaseImageDataset):
 
 
 # ---------------------------------------------------------------------------
-# HF filename for each Memory-T-Bench task. The harrywang01/Memory-T-Bench HF
+# HF filename for each Memory-T-Bench task. The robo-camp/Memory-T-Bench HF
 # dataset repo stores each task as ``<task>/data.zarr.zip`` (verified via
 # ``HfApi().list_repo_files``).
 # ---------------------------------------------------------------------------

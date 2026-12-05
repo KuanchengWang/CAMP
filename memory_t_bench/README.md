@@ -31,7 +31,7 @@ what the collection scripts drive.
 
 ## Data
 
-Released as [`harrywang01/Memory-T-Bench`](https://huggingface.co/datasets/harrywang01/Memory-T-Bench),
+Released as [`robo-camp/Memory-T-Bench`](https://huggingface.co/datasets/robo-camp/Memory-T-Bench),
 one `<task>/data.zarr.zip` per task (320 episodes each; `data/{img,state,action}`,
 `meta/episode_ends`; no privileged arrays). CAMP's Memory-T configs download the
 task on first use (`huggingface-cli login` first if the dataset is gated).

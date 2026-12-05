@@ -36,7 +36,7 @@ def test_remap_cfg_and_targets_resolve():
         "_target_": "memory_diffusion_policy.workspace.train_diffusion_unet_hybrid_workspace.TrainDiffusionUnetHybridWorkspace",
         "policy": {"_target_": "memory_diffusion_policy.policy.diffusion_unet_hybrid_image_policy.DiffusionUnetHybridImagePolicy"},
         "task": {"dataset": {"_target_": "memory_diffusion_policy.dataset.memory_tbench_image_dataset.MemoryTBenchImageDataset",
-                             "hf_repo_id": "harrywang01/Memory-T-Bench"},
+                             "hf_repo_id": "robo-camp/Memory-T-Bench"},
                  "env_runner": {"_target_": "memory_diffusion_policy.env_runner.pusht_image_two_swap_runner.PushTImageTwoSwapRunner",
                                 "n_test": 3}},
     })
@@ -44,7 +44,7 @@ def test_remap_cfg_and_targets_resolve():
     assert new._target_ == "camp.workspace.train_dp_image_workspace.TrainDPImageWorkspace"
     assert new.policy._target_ == "diffusion_policy.policy.diffusion_unet_hybrid_image_policy.DiffusionUnetHybridImagePolicy"
     assert new.task.dataset._target_ == "camp.dataset.memory_t_image_dataset.MemoryTImageDataset"
-    assert new.task.dataset.hf_repo_id == "harrywang01/Memory-T-Bench"
+    assert new.task.dataset.hf_repo_id == "robo-camp/Memory-T-Bench"
     assert new.task.env_runner.n_test == 3
     for t in [new._target_, new.policy._target_, new.task.dataset._target_, new.task.env_runner._target_]:
         assert callable(hydra.utils.get_class(t)), t

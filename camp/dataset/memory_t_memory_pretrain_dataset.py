@@ -1,4 +1,4 @@
-"""LSTM pretraining dataset for harrywang01/Memory-T-Bench (HuggingFace).
+"""LSTM pretraining dataset for robo-camp/Memory-T-Bench (HuggingFace).
 
 
     data/action                (N, 2)            float32

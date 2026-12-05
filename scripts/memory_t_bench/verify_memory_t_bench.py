@@ -4,7 +4,7 @@ from __future__ import annotations
 import zarr
 from huggingface_hub import hf_hub_download
 
-REPO_ID = "harrywang01/Memory-T-Bench"
+REPO_ID = "robo-camp/Memory-T-Bench"
 EXPECTED = {
     "multi-goals":  (320,  94636),
     "swap-shuffle":      (320, 118629),

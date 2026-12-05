@@ -2,7 +2,7 @@
 # Used by:  python train.py --config-name=pretrain_memory_image memory_task=memory_t_bench/multi_goals
 name: multi_goals
 description: "push the gray T block to overlap with each of the three target areas only once"
-hf_repo_id: harrywang01/Memory-T-Bench
+hf_repo_id: robo-camp/Memory-T-Bench
 hf_filename: multi-goals/data.zarr.zip
 zarr_path: null         # set to a local .zarr / .zarr.zip (e.g. self-collected demos) to skip the HF download
 hidden_size: 64

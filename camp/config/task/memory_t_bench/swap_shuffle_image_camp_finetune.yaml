@@ -34,12 +34,12 @@ env_runner:
   rollout_mode: ${oc.select:rollout_mode,wandb}
 
 # Finetune-LSTM + DP via the unified MemoryT-Bench loader. Downloads from
-# harrywang01/Memory-T-Bench on first use, cached at ~/.cache/huggingface.
+# robo-camp/Memory-T-Bench on first use, cached at ~/.cache/huggingface.
 # Old class (CAMPImageFinetuneDataset) preserved for ref.
 dataset:
   _target_: camp.dataset.memory_t_camp_image_dataset.MemoryTCAMPImageDataset
   zarr_path: null
-  hf_repo_id: harrywang01/Memory-T-Bench
+  hf_repo_id: robo-camp/Memory-T-Bench
   hf_filename: swap-shuffle/data.zarr.zip
   horizon: ${horizon}
   pad_before: ${eval:'${n_obs_steps}-1'}

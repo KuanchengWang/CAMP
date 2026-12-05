@@ -31,13 +31,13 @@ env_runner:
 
 dataset:
   # HF-based unified loader. Downloaded on first use from the
-  # harrywang01/Memory-T-Bench HF dataset (private — needs HF auth, see README).
+  # robo-camp/Memory-T-Bench HF dataset (public, no login needed).
   # Cached at ~/.cache/huggingface so subsequent runs are no-cost.
   # The old per-task class (PushTThreeGoalsImageDataset) is preserved on disk
   # for reference but no longer wired in.
   _target_: camp.dataset.memory_t_image_dataset.MemoryTImageDataset
   zarr_path: null
-  hf_repo_id: harrywang01/Memory-T-Bench
+  hf_repo_id: robo-camp/Memory-T-Bench
   hf_filename: multi-goals/data.zarr.zip
   horizon: ${horizon}
   pad_before: ${eval:'${n_obs_steps}-1'}

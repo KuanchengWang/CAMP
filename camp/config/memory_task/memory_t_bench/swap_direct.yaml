@@ -2,7 +2,7 @@
 # Used by:  python train.py --config-name=pretrain_memory_image memory_task=memory_t_bench/swap_direct
 name: swap_direct
 description: "push the blue and red T blocks to the middle, stop on the black dot, then swap them to overlap with each other's starting area"
-hf_repo_id: harrywang01/Memory-T-Bench
+hf_repo_id: robo-camp/Memory-T-Bench
 hf_filename: swap-direct/data.zarr.zip
 zarr_path: null         # set to a local .zarr / .zarr.zip (e.g. self-collected demos) to skip the HF download
 hidden_size: 64

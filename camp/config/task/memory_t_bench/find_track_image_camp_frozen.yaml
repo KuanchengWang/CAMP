@@ -34,14 +34,14 @@ env_runner:
   rollout_mode: ${oc.select:rollout_mode,wandb}
   debug_show_friction: False
 
-# Frozen-LSTM + DP. Downloads from harrywang01/Memory-T-Bench on first use,
+# Frozen-LSTM + DP. Downloads from robo-camp/Memory-T-Bench on first use,
 # cached at ~/.cache/huggingface. The HF release pre-truncates state to
 # (N, 2) = agent_pos, so no per-task slicing is needed. The old class
 # (CAMPImageChunkedLatentDataset) is kept for reference.
 dataset:
   _target_: camp.dataset.memory_t_camp_image_dataset.MemoryTCAMPImageDataset
   zarr_path: null
-  hf_repo_id: harrywang01/Memory-T-Bench
+  hf_repo_id: robo-camp/Memory-T-Bench
   hf_filename: find-track/data.zarr.zip
   horizon: ${horizon}
   pad_before: ${eval:'${n_obs_steps}-1'}

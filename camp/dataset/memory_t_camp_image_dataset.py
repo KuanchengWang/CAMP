@@ -1,4 +1,4 @@
-"""LSTM+DP joint-training dataset for harrywang01/Memory-T-Bench (HuggingFace).
+"""LSTM+DP joint-training dataset for robo-camp/Memory-T-Bench (HuggingFace).
 
 Replaces ``camp_memory_image_chunked_latent_dataset.py`` (frozen LSTM)
 and ``camp_memory_image_finetune_dataset.py`` (finetunable LSTM) with

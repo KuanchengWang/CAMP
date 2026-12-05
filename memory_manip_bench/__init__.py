@@ -17,7 +17,7 @@ stock ``robosuite`` 1.5.1.  Importing this package registers the environments wi
 Every env exposes ``_check_success()`` / ``_check_failure()`` (sparse reward +
 early termination in CAMP's rollout wrapper) and ``task_info()``.  Demonstrations
 are collected by teleoperation (``scripts/memory_manip_bench/teleop``) and
-released as ``harrywang01/Memory-Manip-Bench`` (one robomimic-style hdf5 per task).
+released as ``robo-camp/Memory-Manip-Bench`` (one robomimic-style hdf5 per task).
 """
 from memory_manip_bench.envs import (  # noqa: F401  (import == registration with robosuite)
     ButtonLightbulbVision,
@@ -40,7 +40,7 @@ TASKS = {
     "find_soda":        ("Find-Soda",        "FindSodaVision",         "drawerview",     "image_findsoda.hdf5"),
     "open_door":        ("Open-Door",        "OpenDoorsVision",        "doorview",       "image_opendoors.hdf5"),
 }
-HF_REPO_ID = "harrywang01/Memory-Manip-Bench"
+HF_REPO_ID = "robo-camp/Memory-Manip-Bench"
 
 ENV_NAMES = ["UncoverBlockVisionHard", "FruitSwapVision", "FruitSwapEasy", "InsertPegVision",
              "ButtonLightbulbVision", "LegoStackingVision", "FindSodaVision", "OpenDoorsVision"]

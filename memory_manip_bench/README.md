@@ -58,14 +58,14 @@ env = memory_manip_bench.make_env("UncoverBlockVisionHard", robots="Panda",
 ## Data
 
 The datasets used in the paper are released as
-[`harrywang01/Memory-Manip-Bench`](https://huggingface.co/datasets/harrywang01/Memory-Manip-Bench),
+[`robo-camp/Memory-Manip-Bench`](https://huggingface.co/datasets/robo-camp/Memory-Manip-Bench),
 one robomimic-style hdf5 per task (`obs/<camera>_image`,
 `obs/robot0_eye_in_hand_image`, `obs/robot0_eef_pos`, `obs/robot0_eef_quat`,
 `obs/robot0_gripper_qpos`, delta `actions`, absolute `actions_abs`, and the
 `env_args` needed to rebuild the env):
 
 ```bash
-huggingface-cli download harrywang01/Memory-Manip-Bench --repo-type dataset \
+huggingface-cli download robo-camp/Memory-Manip-Bench --repo-type dataset \
     --include image_uncoverblock.hdf5 --local-dir data/
 ```
 

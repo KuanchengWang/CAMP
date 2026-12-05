@@ -2,7 +2,7 @@
 # Used by:  python train.py --config-name=pretrain_memory_image memory_task=memory_t_bench/swap_shuffle
 name: swap_shuffle
 description: "use the empty target area as a buffer to shuffle the blue and red T blocks into each other's original starting area"
-hf_repo_id: harrywang01/Memory-T-Bench
+hf_repo_id: robo-camp/Memory-T-Bench
 hf_filename: swap-shuffle/data.zarr.zip
 zarr_path: null         # set to a local .zarr / .zarr.zip (e.g. self-collected demos) to skip the HF download
 hidden_size: 64

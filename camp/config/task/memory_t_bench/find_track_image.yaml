@@ -37,14 +37,14 @@ env_runner:
   debug_show_friction: False  # KEEP False for training — reveals which lanes are bad
 
 dataset:
-  # HF-based unified loader. Downloads from harrywang01/Memory-T-Bench on first
+  # HF-based unified loader. Downloads from robo-camp/Memory-T-Bench on first
   # use, cached at ~/.cache/huggingface. The HF release truncates the source
   # zarr's wider state to (N, 2) = agent_pos so the same class works across all
   # 5 tasks. Old per-task class (PushTFrictionThreeTracksImageDataset) is
   # preserved on disk for reference.
   _target_: camp.dataset.memory_t_image_dataset.MemoryTImageDataset
   zarr_path: null
-  hf_repo_id: harrywang01/Memory-T-Bench
+  hf_repo_id: robo-camp/Memory-T-Bench
   hf_filename: find-track/data.zarr.zip
   horizon: ${horizon}
   pad_before: ${eval:'${n_obs_steps}-1'}

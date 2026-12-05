@@ -11,7 +11,7 @@ PushT-derived (Chi et al., Diffusion Policy) and live in ``memory_t_bench.envs``
 | find_track         | Find-Track   | PushTImageFrictionThreeTracksEnv | PushTKeypointsFrictionThreeTracksEnv| which track is passable               |
 
 Demonstrations are collected with ``scripts/memory_t_bench/collect_<task>.py`` and
-released as ``harrywang01/Memory-T-Bench`` (``<task>/data.zarr.zip``).
+released as ``robo-camp/Memory-T-Bench`` (``<task>/data.zarr.zip``).
 """
 from memory_t_bench.envs.pusht_image_three_goals_env import PushTImageThreeGoalsEnv
 from memory_t_bench.envs.pusht_keypoints_three_goals_env import PushTKeypointsThreeGoalsEnv
@@ -29,4 +29,4 @@ TASKS = {
     "swap_shuffle": ("Swap-Shuffle", PushTImageThreeGoalsSwapEnv,      PushTThreeGoalsSwapEnv,               "swap-shuffle"),
     "find_track":   ("Find-Track",   PushTImageFrictionThreeTracksEnv, PushTKeypointsFrictionThreeTracksEnv, "find-track"),
 }
-HF_REPO_ID = "harrywang01/Memory-T-Bench"
+HF_REPO_ID = "robo-camp/Memory-T-Bench"

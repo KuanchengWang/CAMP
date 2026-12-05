@@ -7,13 +7,13 @@
   &nbsp;
   <a href="https://robo-camp.github.io/"><img alt="Project page" src="https://img.shields.io/badge/Project-Page-2f6fe4?logo=googlechrome&logoColor=white"></a>
   &nbsp;
-  <a href="https://huggingface.co/datasets/harrywang01/Memory-T-Bench"><img alt="Memory-T-Bench" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Memory--T--Bench-ffbf00"></a>
+  <a href="https://huggingface.co/datasets/robo-camp/Memory-T-Bench"><img alt="Memory-T-Bench" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Memory--T--Bench-ffbf00"></a>
   &nbsp;
-  <a href="https://huggingface.co/datasets/harrywang01/Memory-Manip-Bench"><img alt="Memory-Manip-Bench" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Memory--Manip--Bench-ffbf00"></a>
+  <a href="https://huggingface.co/datasets/robo-camp/Memory-Manip-Bench"><img alt="Memory-Manip-Bench" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Memory--Manip--Bench-ffbf00"></a>
   &nbsp;
   <a href="https://huggingface.co/datasets/TianxingChen/RMBench"><img alt="RMBench dataset" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-RMBench%20dataset-ffbf00"></a>
   &nbsp;
-  <a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints"><img alt="CAMP RMBench checkpoints" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-CAMP--RMBench%20checkpoints-ffbf00"></a>
+  <a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints"><img alt="CAMP RMBench checkpoints" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-CAMP--RMBench%20checkpoints-ffbf00"></a>
 </p>
 
 <p align="center"><img src="media/teaser.png" width="100%"></p>
@@ -27,7 +27,7 @@ the next action. This repository contains the method and the two benchmarks of t
 robosuite / Franka Panda): simulators, demonstration collection, staged training and evaluation.
 It also integrates the external dual-arm benchmark **[RMBench](https://github.com/RoboTwin-Platform/RMBench)**
 (RoboTwin 2.0): training from the authors' official demonstrations, closed-loop evaluation under
-RMBench's protocol, and [released checkpoints](https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints) for all nine tasks (see [RMBench](#-rmbench)).
+RMBench's protocol, and [released checkpoints](https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints) for all nine tasks (see [RMBench](#-rmbench)).
 
 ## 🛠️ Installation
 
@@ -80,8 +80,8 @@ Memory-Manip-Bench is one robomimic-style hdf5 per task (100 teleoperated demons
 
 ```bash
 pip install -U "huggingface_hub[cli]"
-huggingface-cli download harrywang01/Memory-T-Bench --repo-type dataset --local-dir data/Memory-T-Bench
-huggingface-cli download harrywang01/Memory-Manip-Bench --repo-type dataset \
+huggingface-cli download robo-camp/Memory-T-Bench --repo-type dataset --local-dir data/Memory-T-Bench
+huggingface-cli download robo-camp/Memory-Manip-Bench --repo-type dataset \
     --include image_uncoverblock.hdf5 --local-dir data/          # 11–48 GB per task, pick what you need
 ```
 
@@ -142,19 +142,19 @@ click one for the full-resolution video.
 
 <table align="center">
 <tr>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/rearrange_blocks.mp4"><img src="media/rmbench/rearrange_blocks.gif" width="240"></a><br><b>Rearrange-Blocks</b><br>whether the button was already pressed</td>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/put_back_block.mp4"><img src="media/rmbench/put_back_block.gif" width="240"></a><br><b>Put-Back-Block</b><br>which mat the block came from</td>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_blocks.mp4"><img src="media/rmbench/swap_blocks.gif" width="240"></a><br><b>Swap-Blocks</b><br>where each block started</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/rearrange_blocks.mp4"><img src="media/rmbench/rearrange_blocks.gif" width="240"></a><br><b>Rearrange-Blocks</b><br>whether the button was already pressed</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/put_back_block.mp4"><img src="media/rmbench/put_back_block.gif" width="240"></a><br><b>Put-Back-Block</b><br>which mat the block came from</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/swap_blocks.mp4"><img src="media/rmbench/swap_blocks.gif" width="240"></a><br><b>Swap-Blocks</b><br>where each block started</td>
 </tr>
 <tr>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/swap_T.mp4"><img src="media/rmbench/swap_T.gif" width="240"></a><br><b>Swap-T</b><br>both T-blocks' starting poses</td>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/cover_blocks.mp4"><img src="media/rmbench/cover_blocks.gif" width="240"></a><br><b>Cover-Blocks</b><br>which block is under which cover</td>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/observe_and_pickup.mp4"><img src="media/rmbench/observe_and_pickup.gif" width="240"></a><br><b>Observe-and-Pickup</b><br>the object shown before the wall drops</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/swap_T.mp4"><img src="media/rmbench/swap_T.gif" width="240"></a><br><b>Swap-T</b><br>both T-blocks' starting poses</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/cover_blocks.mp4"><img src="media/rmbench/cover_blocks.gif" width="240"></a><br><b>Cover-Blocks</b><br>which block is under which cover</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/observe_and_pickup.mp4"><img src="media/rmbench/observe_and_pickup.gif" width="240"></a><br><b>Observe-and-Pickup</b><br>the object shown before the wall drops</td>
 </tr>
 <tr>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/press_button.mp4"><img src="media/rmbench/press_button.gif" width="240"></a><br><b>Press-Button</b><br>how many presses each button got</td>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/battery_try.mp4"><img src="media/rmbench/battery_try.gif" width="240"></a><br><b>Battery-Try</b><br>which orientations were already tried</td>
-<td align="center" valign="top" width="33%"><a href="https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints/blob/main/previews/blocks_ranking_try.mp4"><img src="media/rmbench/blocks_ranking_try.gif" width="240"></a><br><b>Blocks-Ranking-Try</b><br>which orders were already rejected</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/press_button.mp4"><img src="media/rmbench/press_button.gif" width="240"></a><br><b>Press-Button</b><br>how many presses each button got</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/battery_try.mp4"><img src="media/rmbench/battery_try.gif" width="240"></a><br><b>Battery-Try</b><br>which orientations were already tried</td>
+<td align="center" valign="top" width="33%"><a href="https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints/blob/main/previews/blocks_ranking_try.mp4"><img src="media/rmbench/blocks_ranking_try.gif" width="240"></a><br><b>Blocks-Ranking-Try</b><br>which orders were already rejected</td>
 </tr>
 </table>
 
@@ -302,7 +302,7 @@ dual-arm manipulation benchmark built on RoboTwin 2.0. CAMP is trained on each t
 `demo_clean`, 50 per task) and evaluated in closed loop with **RMBench's protocol**: the `demo_clean`
 configuration, the first 100 test seeds from 100000 that the scripted expert solves, the task's step
 limit, and the task's own success check. The released policies for all nine tasks are on Hugging Face:
-[`harrywang01/CAMP-RMBench-Checkpoints`](https://huggingface.co/harrywang01/CAMP-RMBench-Checkpoints).
+[`robo-camp/CAMP-RMBench-Checkpoints`](https://huggingface.co/robo-camp/CAMP-RMBench-Checkpoints).
 
 | Task | Memory needed for | Step limit | Success (100 episodes) |
 |:--|:--|:-:|:-:|
@@ -325,7 +325,7 @@ docker build -f docker/Dockerfile.rmbench -t camp-rmbench:latest .       # SAPIE
 git clone https://github.com/RoboTwin-Platform/RMBench ~/rmbench
 (cd ~/rmbench && bash script/_download_assets.sh)
 
-huggingface-cli download harrywang01/CAMP-RMBench-Checkpoints --local-dir ckpts/hf
+huggingface-cli download robo-camp/CAMP-RMBench-Checkpoints --local-dir ckpts/hf
 T=swap_T                                                                  # any of the nine tasks
 mkdir -p ckpts/stage2/$T/checkpoints ckpts/stage1/$T
 cp ckpts/hf/$T/policy.ckpt ckpts/stage2/$T/checkpoints/policy.ckpt

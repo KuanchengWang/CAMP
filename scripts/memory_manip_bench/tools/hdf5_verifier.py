@@ -180,7 +180,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--file",
-        default="/home/arclab/workspace/robosuite_pomdp/custom_dataset/FruitSwapVision/image_fruitswap.hdf5",
+        default="data/FruitSwapVision/image_fruitswap.hdf5",
     )
     ap.add_argument("--camera", default="agentview")
     ap.add_argument("--out-dir", default=None)
